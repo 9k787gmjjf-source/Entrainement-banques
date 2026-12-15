@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tests des banques</title>
+<meta name="claude:search" content="Practice hub for bank online assessments, organised by bank: Aon-style numerical, inductive and switch tests, SHL-style numerical, verbal reasoning, situational judgement, trading mental maths and one-way video interview practice. Every run generates fresh timed questions and ends with a scored review; recent scores are kept in the browser. Similar to an aptitude test prep pack.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9d6e0,#1f4e60);--pink:#ff2e7e;--mut:light-dark(#4b6772,#9dbcc7);--ok:light-dark(#0b7a4b,#4fd69c);--ko:light-dark(#c2185b,#ff6fa5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px}h3{font-size:19px}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);min-height:44px;padding:8px 16px;font-weight:600}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button.go{background:var(--pink);border-color:var(--pink);color:#fff}
+button.sel{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.timer{font:700 28px "Space Grotesk",sans-serif;padding:4px 14px;border-radius:10px;background:var(--ink);color:var(--bg)}
+.timer.low{background:var(--pink);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin:20px 0}
+.mut{color:var(--mut)}
+.num{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.num{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;border-bottom:2px solid var(--ink)}
+.stmt{font-size:19px;font-weight:600;margin:10px 0 18px;min-height:4.5em}
+.ans{display:flex;flex-wrap:wrap;gap:10px}.ans button{flex:1 1 120px}.ans.col{flex-direction:column}.ans.col button{flex:none}
+.seq{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seq svg,.opts svg{width:clamp(56px,14vw,96px);height:auto;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.qm{width:clamp(56px,14vw,96px);aspect-ratio:1;display:grid;place-items:center;border:2px dashed var(--pink);border-radius:8px;font:700 32px "Space Grotesk"}
+.opts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.opts button{padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{background:var(--ink);color:var(--bg);border-radius:14px 14px 14px 4px;padding:12px 14px;max-width:680px}
+.msg b{display:block;font-size:13px;opacity:.75}
+.resp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.resp button{min-width:44px;padding:6px 10px;font-size:14px}
+.score{display:flex;flex-wrap:wrap;gap:16px;margin:16px 0}
+.score div{background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 18px;flex:1 1 180px}
+.score b{display:block;font:700 40px "Space Grotesk"}
+.rev{display:grid;gap:8px;margin-top:10px}
+.rev div{border-left:4px solid var(--line);padding:6px 10px;background:var(--card);border-radius:0 8px 8px 0}
+.rev .y{border-color:var(--ok)}.rev .n{border-color:var(--ko)}.rev .s{border-color:var(--mut)}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 14px}.prog i{display:block;height:100%;background:var(--pink)}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--ink);font:12px Inter,sans-serif}
+details{margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main id="app"><h1>Tests des banques</h1><p>Chargement…</p></main>
+<script>
+// Pure generators shared by the page (inlined) and the node test.
+function mkRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mkKit(rnd){
+  const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const r1=v=>Math.round(v*10)/10;
+  const fmt=(v,d=1)=>v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+  // threshold near v, at least 2% away, rounded to d decimals
+  const thr=(v,d=1)=>{const r=.025+rnd()*.07;const up=rnd()<.5;let t=v*(up?1+r:1-r);const f=10**d;t=Math.round(t*f)/f;if(t===v)t+=up?1/f:-1/f;return t};
+  // compare statement: returns [phrase, ans]
+  const cmp=(v,d,pre='',suf='')=>{const t=thr(v,d);const more=rnd()<.6;return[(more?'more than ':'less than ')+pre+fmt(t,d)+suf,(more?v>t:v<t)?'T':'F',t]};
+  return{ri,pick,shuffle,r1,fmt,thr,cmp};
+}
+
+function genNumerical(seed){
+  const rnd=mkRng(seed);const K=mkKit(rnd);const{ri,pick,shuffle,r1,fmt,cmp}=K;
+  const sheets=[],items=[];
+  // ---- Sheet 1: desk revenue table
+  {
+    const rows=['Crude oil','Natural gas','Power','Base metals','Agriculture'];const qs=['Q1','Q2','Q3','Q4'];
+    const data=rows.map(()=>{const b=ri(25,110);return qs.map(()=>r1(b*(0.8+rnd()*0.45)))});
+    sheets.push({type:'table',title:'Commodities desk revenue by product, 2026 (€ million)',cols:qs,rows,data,dec:1});
+    const s=sheets.length-1;const tot=q=>data.reduce((a,r)=>a+r[q],0);
+    const T=[
+      ()=>{const i=ri(0,4);const v=r1(data[i].reduce((a,b)=>a+b,0));const[p,a]=cmp(v,0,'€','m');return{t:`${rows[i]} generated ${p} in revenue over the full year.`,a,w:`Total ${rows[i]} = €${fmt(v)}m.`}},
+      ()=>{const i=ri(0,4),q=ri(0,3);const v=100*data[i][q]/tot(q);const[p,a]=cmp(v,1,'','%');return{t:`In ${qs[q]}, ${rows[i]} accounted for ${p} of total desk revenue.`,a,w:`${fmt(data[i][q])} / ${fmt(tot(q))} = ${fmt(v)}%.`}},
+      ()=>{const i=ri(0,4),q1=ri(0,2),q2=ri(q1+1,3);const v=100*(data[i][q2]/data[i][q1]-1);const[p,a]=cmp(Math.abs(v),1,'','%');return{t:`${rows[i]} revenue ${v>=0?'rose':'fell'} by ${p} between ${qs[q1]} and ${qs[q2]}.`,a,w:`${fmt(data[i][q1])} → ${fmt(data[i][q2])} = ${v>=0?'+':''}${fmt(v)}%.`}},
+      ()=>{const i=ri(0,4);const inc=data[i].every((x,k)=>k===0||x>data[i][k-1]);return{t:`${rows[i]} revenue rose in every quarter of 2026.`,a:inc?'T':'F',w:`${rows[i]}: ${data[i].map(x=>fmt(x)).join(' → ')}.`}},
+      ()=>{const q=ri(0,3);const[i,j,k]=shuffle([0,1,2,3,4]);const v=data[i][q],w=data[j][q]+data[k][q];return{t:`In ${qs[q]}, ${rows[i]} earned more than ${rows[j]} and ${rows[k]} combined.`,a:v>w?'T':'F',w:`${fmt(v)} vs ${fmt(data[j][q])} + ${fmt(data[k][q])} = ${fmt(w)}.`}},
+      ()=>{let best=0,bq=0;data.forEach((r,i)=>r.forEach((x,q)=>{if(x>data[best][bq]){best=i;bq=q}}));const i=rnd()<.5?best:ri(0,4);return{t:`The single highest quarterly revenue figure in the table was recorded by ${rows[i]}.`,a:i===best?'T':'F',w:`Highest: ${rows[best]} in ${qs[bq]} (€${fmt(data[best][bq])}m).`}},
+      ()=>{const q=ri(1,3);const v=100*(tot(q)/tot(q-1)-1);const[p,a]=cmp(v,1,'','%');return{t:`Total desk revenue grew by ${p} from ${qs[q-1]} to ${qs[q]}.`,a,w:`${fmt(tot(q-1))} → ${fmt(tot(q))} = ${v>=0?'+':''}${fmt(v)}%.`}},
+      ()=>{const i=ri(0,4);const v=data[i].reduce((a,b)=>a+b,0)/4;const[p,a]=cmp(v,1,'€','m');return{t:`Average quarterly revenue for ${rows[i]} was ${p}.`,a,w:`Average = ${fmt(v,2)}.`}},
+    ];
+    const C=[
+      ()=>({t:`The ${pick(rows)} desk was more profitable in Q4 than in Q1.`,a:'C',w:'The table shows revenue, not profit or costs.'}),
+      ()=>({t:`${pick(rows)} revenue in Q1 2027 will be higher than in Q4 2026.`,a:'C',w:'No 2027 data is given.'}),
+      ()=>({t:`${pick(rows)} revenue was higher in Q4 2025 than in Q1 2026.`,a:'C',w:'Only 2026 is shown.'}),
+      ()=>{const[a,b]=shuffle(rows);return{t:`The ${a} desk had more traders than the ${b} desk.`,a:'C',w:'No headcount data for desks.'}},
+    ];
+    shuffle([...T.map(f=>f()),...T.slice(0,4).map(f=>f()),...shuffle(C).slice(0,2).map(f=>f())]).slice(0,12).forEach(x=>items.push({...x,s}));
+  }
+  // ---- Sheet 2: Brent chart
+  {
+    const ms=['Jan','Feb','Mar','Apr','May','Jun'];
+    const px=ms.map(()=>r1(58+rnd()*34)),vol=ms.map(()=>r1(8+rnd()*16));
+    sheets.push({type:'chart',title:'Brent: monthly average price ($/bbl) and volume traded by the desk (million bbl), H1 2026',cats:ms,series:[{name:'Price ($/bbl)',v:px},{name:'Volume (m bbl)',v:vol}]});
+    const s=sheets.length-1;
+    const T=[
+      ()=>{const v=px.reduce((a,b)=>a+b,0)/6;const[p,a]=cmp(v,1,'$','');return{t:`Over H1 2026, the simple average monthly Brent price was ${p} per barrel.`,a,w:`Average = $${fmt(v,2)}.`}},
+      ()=>{const m=ri(0,5);const v=px[m]*vol[m];const[p,a]=cmp(v,0,'$','m');return{t:`In ${ms[m]}, the value of Brent traded by the desk was ${p}.`,a,w:`${fmt(px[m])} × ${fmt(vol[m])} = $${fmt(v)}m.`}},
+      ()=>{const m1=ri(0,4),m2=ri(m1+1,5);const v=100*(px[m2]/px[m1]-1);const[p,a]=cmp(Math.abs(v),1,'','%');return{t:`The Brent price ${v>=0?'rose':'fell'} by ${p} between ${ms[m1]} and ${ms[m2]}.`,a,w:`${fmt(px[m1])} → ${fmt(px[m2])} = ${v>=0?'+':''}${fmt(v)}%.`}},
+      ()=>{const x=ri(64,86);const k=px.filter(p=>p>x).length;const kk=rnd()<.5?k:Math.max(0,k+(rnd()<.5?-1:1));return{t:`Brent averaged more than $${x} per barrel in exactly ${kk} month${kk===1?'':'s'}.`,a:k===kk?'T':'F',w:`Months above $${x}: ${k}.`}},
+      ()=>{const v=vol.reduce((a,b)=>a+b,0);const[p,a]=cmp(v,0,'','m barrels');return{t:`The desk traded ${p} of Brent in H1 2026.`,a,w:`Total volume = ${fmt(v)}m bbl.`}},
+      ()=>{const i=vol.indexOf(Math.max(...vol)),j=px.indexOf(Math.max(...px));return{t:`The month in which the desk traded its highest volume was also the month with the highest Brent price.`,a:i===j?'T':'F',w:`Highest volume: ${ms[i]}; highest price: ${ms[j]}.`}},
+      ()=>{const v1=px.slice(0,3).reduce((a,b,k)=>a+b*vol[k],0),v2=px.slice(3).reduce((a,b,k)=>a+b*vol[k+3],0);return{t:`The value of Brent traded was higher in Q2 (Apr–Jun) than in Q1 (Jan–Mar).`,a:v2>v1?'T':'F',w:`Q1 = $${fmt(v1)}m, Q2 = $${fmt(v2)}m.`}},
+    ];
+    const C=[
+      ()=>({t:`The desk traded more Brent in July than in June.`,a:'C',w:'July is not shown.'}),
+      ()=>({t:`The desk made a trading profit on Brent in ${pick(ms)}.`,a:'C',w:'No P&L data.'}),
+      ()=>({t:`WTI prices followed the same trend as Brent in H1 2026.`,a:'C',w:'WTI is not shown.'}),
+    ];
+    shuffle([...T.map(f=>f()),...T.slice(1,4).map(f=>f()),...shuffle(C).slice(0,2).map(f=>f())]).slice(0,12).forEach(x=>items.push({...x,s}));
+  }
+  // ---- Sheet 3: headcount
+  {
+    const offs=['London','Paris','Madrid','Frankfurt','Geneva'];
+    let h25,h26,g;do{h25=offs.map(()=>ri(40,420));h26=h25.map(h=>Math.round(h*(0.88+rnd()*0.3)));g=offs.map((_,i)=>h26[i]/h25[i]).sort((a,b)=>b-a)}while(g[0]-g[1]<0.006);const pw=offs.map(()=>ri(21,46));
+    sheets.push({type:'table',title:'Sales & Trading headcount by office',cols:['2025','2026','Women in 2026 (%)'],rows:offs,data:offs.map((_,i)=>[h25[i],h26[i],pw[i]]),dec:0});
+    const s=sheets.length-1;const S=a=>a.reduce((x,y)=>x+y,0);
+    const T=[
+      ()=>{const v=100*(S(h26)/S(h25)-1);const[p,a]=cmp(Math.abs(v),1,'','%');return{t:`Total headcount across the five offices ${v>=0?'increased':'decreased'} by ${p} between 2025 and 2026.`,a,w:`${S(h25)} → ${S(h26)} = ${v>=0?'+':''}${fmt(v)}%.`}},
+      ()=>{const i=ri(0,4);const v=h26[i]*pw[i]/100;const[p,a]=cmp(v,0,'','');return{t:`${offs[i]} employed ${p} women in Sales & Trading in 2026.`,a,w:`${h26[i]} × ${pw[i]}% = ${fmt(v)}.`}},
+      ()=>{const g=offs.map((_,i)=>h26[i]/h25[i]);const b=g.indexOf(Math.max(...g));const i=rnd()<.5?b:ri(0,4);return{t:`${offs[i]} recorded the largest percentage increase in headcount.`,a:i===b?'T':'F',w:offs.map((o,k)=>`${o} ${fmt(100*(g[k]-1))}%`).join(', ')+'.'}},
+      ()=>{const[a,b,c]=shuffle([0,1,2,3,4]);return{t:`In 2026, ${offs[a]} and ${offs[b]} combined employed more people than ${offs[c]}.`,a:h26[a]+h26[b]>h26[c]?'T':'F',w:`${h26[a]} + ${h26[b]} = ${h26[a]+h26[b]} vs ${h26[c]}.`}},
+      ()=>{const i=ri(0,4);const w=h26[i]*pw[i]/100,v=h26[i]-2*w;const[p,a]=cmp(Math.abs(v),0,'','');return{t:`In 2026, ${v>=0?'men outnumbered women':'women outnumbered men'} in ${offs[i]} by ${p}.`,a,w:`Women ${fmt(w)}, men ${fmt(h26[i]-w)}, difference ${fmt(Math.abs(v))}.`}},
+      ()=>{const[a,b]=shuffle([0,1,2,3,4]);const wa=h26[a]*pw[a]/100,wb=h26[b]*pw[b]/100;return{t:`${offs[a]} employed more women than ${offs[b]} in 2026.`,a:wa>wb?'T':'F',w:`${offs[a]} ${fmt(wa)} vs ${offs[b]} ${fmt(wb)}.`}},
+    ];
+    const C=[
+      ()=>({t:`${pick(offs)} employed more women in 2026 than in 2025.`,a:'C',w:'The share of women is only given for 2026.'}),
+      ()=>({t:`Average pay in London was higher than in Paris in 2026.`,a:'C',w:'No pay data.'}),
+      ()=>({t:`${pick(offs)} will have the largest headcount in 2027.`,a:'C',w:'No 2027 data.'}),
+    ];
+    shuffle([...T.map(f=>f()),...T.slice(0,4).map(f=>f()),...shuffle(C).slice(0,2).map(f=>f())]).slice(0,12).forEach(x=>items.push({...x,s}));
+  }
+  return{sheets,items};
+}
+
+// ---------- Inductive
+function genInductive(seed,n=20){
+  const rnd=mkRng(seed);const{ri,pick,shuffle}=mkKit(rnd);
+  const out=[];
+  const fills=['#ffffff','#9aa7ad','#06222e'];
+  for(let q=0;q<n;q++){
+    const varying=shuffle(['rot','dots','fill','corner']).slice(0,q<6?2:3);
+    const base={rot:ri(0,7),dots:ri(1,5),fill:ri(0,2),corner:ri(0,3)};
+    const R={rot:pick([1,2,3,-1,-2]),dots:pick(['+1','-1','alt','+2']),fill:pick(['p2','p3']),corner:pick([1,-1,2])};
+    const desc=[];
+    const at=(i)=>{const f={...base};
+      if(varying.includes('rot'))f.rot=((base.rot+R.rot*i)%8+8)%8;
+      if(varying.includes('dots')){const d=R.dots;let v;
+        if(d==='+1')v=((base.dots-1+i)%5)+1;else if(d==='-1')v=(((base.dots-1-i)%5)+5)%5+1;else if(d==='+2')v=((base.dots-1+2*i)%5)+1;else v=i%2===0?1:4;
+        f.dots=v}
+      if(varying.includes('fill'))f.fill=R.fill==='p2'?(base.fill+i)%2*2:(base.fill+i)%3;
+      if(varying.includes('corner'))f.corner=((base.corner+R.corner*i)%4+4)%4;
+      return f};
+    const nm={rot:`the arrow turns ${Math.abs(R.rot)*45}° ${R.rot>0?'clockwise':'anticlockwise'} each step`,dots:{'+1':'one more dot each step (back to 1 after 5)','-1':'one fewer dot each step (back to 5 after 1)','+2':'two more dots each step (counting 1–5 cyclically)','alt':'dots alternate 1, 4, 1, 4…'}[R.dots],fill:R.fill==='p2'?'the arrow alternates white / black':'the arrow cycles white → grey → black',corner:`the square moves ${R.corner===2?'two corners':'one corner'} ${R.corner<0?'anticlockwise':'clockwise'} each step`};
+    varying.forEach(v=>desc.push(nm[v]));
+    const seq=[0,1,2,3,4].map(at),ans=at(5);
+    const key=f=>[f.rot,f.dots,f.fill,f.corner].join(',');
+    const opts=[ans];const seen=new Set([key(ans)]);let guard=0;
+    while(opts.length<5&&guard++<200){const f={...ans};const k=pick(varying.concat(rnd()<.3?['rot','dots','fill','corner']:[]));
+      if(k==='rot')f.rot=(f.rot+pick([1,2,4,6,7]))%8;
+      if(k==='dots')f.dots=((f.dots-1+pick([1,2,3,4]))%5)+1;
+      if(k==='fill')f.fill=(f.fill+pick([1,2]))%3;
+      if(k==='corner')f.corner=(f.corner+pick([1,2,3]))%4;
+      if(rnd()<.35){const k2=pick(varying);if(k2==='rot')f.rot=(f.rot+4)%8;if(k2==='corner')f.corner=(f.corner+2)%4}
+      if(!seen.has(key(f))){seen.add(key(f));opts.push(f)}}
+    const so=shuffle(opts.map((o,i)=>({o,c:i===0})));
+    out.push({seq,opts:so.map(x=>x.o),a:so.findIndex(x=>x.c),why:desc.join('; ')+'.',fills});
+  }
+  return out;
+}
+// ---- SHL-style numerical (5 options)
+function genSHL(seed,n=18){
+  const rnd=mkRng(seed);const{ri,pick,shuffle,r1,fmt}=mkKit(rnd);
+  const opts=(v,d,cands,pre='',suf='')=>{const out=[v],fs=new Set([fmt(v,d)]);const ok=c=>isFinite(c)&&c>0&&!fs.has(fmt(c,d))&&out.every(o=>Math.abs(o-c)/Math.max(Math.abs(o),1e-9)>0.025);
+    for(const c of shuffle(cands)){if(out.length>=5)break;if(ok(c)){out.push(c);fs.add(fmt(c,d))}}
+    let g=0;while(out.length<5&&g++<200){const c=v*(1+(rnd()<.5?-1:1)*(0.04+rnd()*0.25));if(ok(c)){out.push(c);fs.add(fmt(c,d))}}
+    const so=shuffle(out.map((x,i)=>({x,c:i===0})));return{o:so.map(s=>pre+fmt(s.x,d)+suf),a:so.findIndex(s=>s.c)}};
+  const T=[
+    ()=>{const cs=['Aurex','Borealis','Calyx'],ys=['2023','2024','2025'];const d=cs.map(()=>{const b=ri(180,900);return ys.map((_,k)=>r1(b*(1+(rnd()-.35)*.25*k)))});const i=ri(0,2);const v=100*(d[i][2]/d[i][0]-1);
+      const O=opts(Math.abs(v),1,[100*Math.abs(d[i][2]/d[i][1]-1),100*Math.abs(1-d[i][0]/d[i][2]),100*Math.abs(d[i][1]/d[i][0]-1),Math.abs(v)*1.5],'','%');
+      return{data:{type:'table',title:'Revenue (€ million)',cols:ys,rows:cs,data:d,dec:1},q:`By what percentage did ${cs[i]}'s revenue ${v>=0?'increase':'decrease'} between 2023 and 2025?`,...O,w:`(${fmt(d[i][2])} − ${fmt(d[i][0])}) / ${fmt(d[i][0])} = ${fmt(v)}%`}},
+    ()=>{const eur=ri(20,90)*1000,eu=+(1.02+rnd()*.18).toFixed(4),gu=+(1.22+rnd()*.12).toFixed(4);const v=eur*eu/gu;
+      const O=opts(v,0,[eur*eu*gu,eur/eu/gu,eur*gu/eu,eur/eu*gu],'£');
+      return{data:{type:'table',title:'Exchange rates',cols:['Rate'],rows:['EUR/USD (USD per 1 EUR)','GBP/USD (USD per 1 GBP)'],data:[[eu],[gu]],dec:4},q:`A client converts €${fmt(eur,0)} into US dollars, then converts all the dollars into pounds. Ignoring fees, how many pounds does the client receive?`,...O,w:`${fmt(eur,0)} × ${eu} / ${gu} = £${fmt(v,0)}`}},
+    ()=>{const tot=ri(800,2600),pl=['North Sea Oil','Delta Gas','Orion Power','Others'];let sh=[ri(18,35),ri(12,28),ri(8,22)];sh.push(100-sh.reduce((a,b)=>a+b,0));const[a,b]=shuffle([0,1,2]).slice(0,2);const v=tot*(sh[a]-sh[b])/100;
+      const O=opts(Math.abs(v),1,[Math.abs(sh[a]-sh[b]),tot*sh[a]/100,tot*Math.abs(sh[a]-sh[b])/1000,tot*(sh[a]+sh[b])/100]);
+      return{data:{type:'table',title:`Market share, 2025 (total market: €${fmt(tot,0)} million)`,cols:['Share (%)'],rows:pl,data:sh.map(x=>[x]),dec:0},q:`What was the difference in sales between ${pl[a]} and ${pl[b]} in 2025 (€ million)?`,...O,w:`${fmt(tot,0)} × (${sh[a]}% − ${sh[b]}%) = ${fmt(Math.abs(v))}`}},
+    ()=>{const as=['Equities','Bonds','Commodities'];let w=[ri(30,60),ri(20,40)];w.push(100-w[0]-w[1]);if(w[2]<5){w=[50,35,15]}const r=as.map(()=>r1(-6+rnd()*20));const v=w.reduce((s,x,i)=>s+x*r[i],0)/100;
+      if(Math.abs(v)<0.3)r[0]+=3;const vv=w.reduce((s,x,i)=>s+x*r[i],0)/100;
+      const O=opts(Math.abs(vv),2,[Math.abs(r.reduce((a,b)=>a+b,0)/3),Math.abs(vv)*1.2,Math.abs(r[0]*w[0]/100+r[1]*w[1]/100),Math.abs(vv)+1],'','%');
+      return{data:{type:'table',title:'Portfolio allocation and 2025 return',cols:['Weight (%)','Return (%)'],rows:as,data:as.map((_,i)=>[w[i],r[i]]),dec:1},q:`What was the portfolio's overall return in 2025${vv<0?' (loss)':''}?`,...O,w:w.map((x,i)=>`${x}%×${fmt(r[i])}%`).join(' + ')+` = ${fmt(vv,2)}%`}},
+    ()=>{const ys=['2022','2023','2024','2025'];const b=ri(300,800);const d=[[b]];for(let k=1;k<4;k++)d[0].push(r1(d[0][k-1]*(1+(rnd()-.2)*.2)));const g=d[0][3]/d[0][2];const v=d[0][3]*g;
+      const O=opts(v,1,[d[0][3]*(d[0][3]/d[0][0])**(1/3),d[0][3]+(d[0][3]-d[0][2])*2,d[0][3]*g*g,d[0][3]*(1+(g-1)/2)]);
+      return{data:{type:'chart',title:'Trading volume, Delta Commodities (thousand contracts)',cats:ys,series:[{name:'Volume',v:d[0]}]},q:`If volume grows in 2026 at the same percentage rate as between 2024 and 2025, what will 2026 volume be (thousand contracts)?`,...O,w:`${fmt(d[0][3])} × (${fmt(d[0][3])}/${fmt(d[0][2])}) = ${fmt(v)}`}},
+    ()=>{const n=ri(4,30)*500,p=r1(20+rnd()*180),fee=pick([0.05,0.08,0.1,0.12,0.15]);const v=n*p*fee/100;
+      const O=opts(v,2,[n*p*fee/1000,n*p*fee,v*2,n*fee],'€');
+      return{data:{type:'table',title:'Broker commission schedule',cols:['Commission'],rows:['Listed equities (% of trade value)'],data:[[fee]],dec:2},q:`A client buys ${fmt(n,0)} shares at €${fmt(p,1)} each. What commission does the broker charge?`,...O,w:`${fmt(n,0)} × ${fmt(p,1)} × ${fee}% = €${fmt(v,2)}`}},
+    ()=>{const ms=['Jan','Feb','Mar','Apr','May','Jun'];const v1=ms.map(()=>r1(40+rnd()*60)),v2=ms.map(()=>r1(30+rnd()*60));const q1=v1.slice(0,3).reduce((a,b)=>a+b,0)/3,q2=v2.slice(3).reduce((a,b)=>a+b,0)/3;const v=q1-q2;
+      const O=opts(Math.abs(v),1,[Math.abs(v)*3,Math.abs(v1.reduce((a,b)=>a+b,0)/6-v2.reduce((a,b)=>a+b,0)/6),Math.abs(q1-v2.slice(0,3).reduce((a,b)=>a+b,0)/3),Math.abs(v)+5]);
+      return{data:{type:'chart',title:'Monthly LNG cargoes handled by two terminals',cats:ms,series:[{name:'Terminal A',v:v1},{name:'Terminal B',v:v2}]},q:`What is the difference between Terminal A's average monthly cargoes in Jan–Mar and Terminal B's average monthly cargoes in Apr–Jun?`,...O,w:`A Jan–Mar avg ${fmt(q1,2)}, B Apr–Jun avg ${fmt(q2,2)} → ${fmt(Math.abs(v),2)}`}},
+    ()=>{const cs=['Aurex','Borealis','Calyx'];const rev=cs.map(()=>ri(200,900)),mg=cs.map(()=>ri(6,28));const[a,b]=shuffle([0,1,2]);const pa=rev[a]*mg[a]/100,pb=rev[b]*mg[b]/100;const v=pa/pb;
+      const O=opts(v,2,[rev[a]/rev[b],mg[a]/mg[b],pb/pa,v*1.25]);
+      return{data:{type:'table',title:'2025 results',cols:['Revenue (€m)','Operating margin (%)'],rows:cs,data:cs.map((_,i)=>[rev[i],mg[i]]),dec:0},q:`What is the ratio of ${cs[a]}'s operating profit to ${cs[b]}'s operating profit in 2025?`,...O,w:`${fmt(pa,1)} / ${fmt(pb,1)} = ${fmt(v,2)}`}},
+  ];
+  const out=[];const order=shuffle([...T,...T,...T]).slice(0,n);order.forEach(f=>{let q,g=0;do{q=f()}while(g++<30&&(q.o.length!==5||new Set(q.o).size!==5||/^[^1-9]*$/.test(q.o[q.a])));out.push(q)});return out;
+}
+// ---- Switch challenge
+function genSwitch(seed,n=60){
+  const rnd=mkRng(seed);const{shuffle}=mkKit(rnd);
+  const perms=[];const P=(a,l)=>{if(!a.length){perms.push(l.join(''));return}a.forEach((x,i)=>P(a.filter((_,j)=>j!==i),[...l,x]))};P([1,2,3,4],[]);
+  const app=(inp,code)=>code.split('').map(c=>inp[+c-1]);
+  const out=[];
+  for(let q=0;q<n;q++){const inp=shuffle([0,1,2,3]);const two=q>=8&&rnd()<.6;
+    if(!two){const code=shuffle(perms.filter(p=>p!=='1234'))[0];const res=app(inp,code);const os=shuffle([code,...shuffle(perms.filter(p=>p!==code)).slice(0,3)]);out.push({two:false,inp,res,os,a:os.indexOf(code)})}
+    else{const c1=shuffle(perms.filter(p=>p!=='1234'))[0],c2=shuffle(perms.filter(p=>p!=='1234'))[0];const mid=app(inp,c1),res=app(mid,c2);const hideFirst=rnd()<.5;const ans=hideFirst?c1:c2;const os=shuffle([ans,...shuffle(perms.filter(p=>p!==ans)).slice(0,3)]);out.push({two:true,inp,res,known:hideFirst?c2:c1,hideFirst,os,a:os.indexOf(ans)})}}
+  return out;
+}
+// ---- Mental maths
+function genMental(seed,n=80){
+  const rnd=mkRng(seed);const{ri,pick}=mkKit(rnd);const out=[];
+  const T=[
+    ()=>{const a=ri(12,99),b=ri(12,99);return[`${a} × ${b}`,a*b]},
+    ()=>{const b=ri(3,19),a=b*ri(12,99);return[`${a} ÷ ${b}`,a/b]},
+    ()=>{const a=ri(1000,9999),b=ri(100,999);return[`${a} − ${b}`,a-b]},
+    ()=>{const a=ri(100,999),b=ri(100,999),c=ri(10,99);return[`${a} + ${b} + ${c}`,a+b+c]},
+    ()=>{const p=pick([5,12.5,15,20,25,35,40,60,75]),x=ri(4,80)*8;return[`${p}% of ${x}`,p*x/100]},
+    ()=>{const a=ri(11,49)/10,b=ri(11,49);return[`${a} × ${b}`,Math.round(a*b*100)/100]},
+    ()=>{const f=pick([[1,8],[3,8],[5,8],[1,16],[3,4],[2,5],[3,20],[7,8]]);return[`${f[0]}/${f[1]} as a decimal`,f[0]/f[1]]},
+    ()=>{const a=ri(101,999),b=ri(2,9);return[`${a} × ${b}`,a*b]},
+    ()=>{const a=ri(2,9)*25,b=ri(2,9)*4;return[`${a} × ${b}`,a*b]},
+    ()=>{const a=ri(20,90)/100,b=ri(20,90)/100;return[`${a} × ${b}`,Math.round(a*b*10000)/10000]},
+  ];
+  for(let i=0;i<n;i++){const[q,a]=pick(T)();out.push({q,a})}return out;
+}
+</script><script>
+{
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SJT=[
+{who:'Trader (your manager)',m:'I need the updated pricing spreadsheet by 5pm.',ctx:'At 4pm, a salesperson on the desk asks you to help urgently with a client pitch due at 4:30pm. You cannot do both well.',r:['Tell the salesperson you are busy and carry on with the spreadsheet.','Help the salesperson without telling the trader, then rush the spreadsheet.','Tell the trader about the clash straight away and agree with them which task comes first.','Quietly ask another intern to finish your spreadsheet without telling anyone.'],best:2,worst:3,why:'Flag the conflict early and let the person who owns your priorities decide. Handing off your work in secret is the worst option: nobody knows who owns it and quality cannot be checked.'},
+{who:'Head of desk',m:'Thanks for the client report this morning, it went out at 9am.',ctx:'Reading it again, you spot that one of the prices in the report is wrong.',r:['Tell your manager immediately, with the correct figure ready.','Wait to see whether the client notices.','Fix it quietly in next week’s report.','Ask another intern whether it is worth mentioning.'],best:0,worst:1,why:'Errors sent to clients must be raised at once with the right fix. Hoping nobody notices is a reputational and compliance risk.'},
+{who:'Client (on the phone)',m:'Hi, can you give me a price for 50,000 barrels of Brent, December delivery?',ctx:'Your senior is in a meeting and you are not authorised to quote prices.',r:['Give an indicative price from your screen so the client is not kept waiting.','Ask the client to call back tomorrow.','Take the client’s details and request, say a colleague will call back shortly, and reach someone authorised right away.','Post the request on the desk chat and go back to your task.'],best:2,worst:0,why:'Stay helpful within your authority: capture the request and get it to someone who can price it fast. Quoting without authority is the most serious breach.'},
+{who:'Friend at another bank (text)',m:'Crazy market today! Anything interesting going on at your shop?',ctx:'Earlier you overheard that a large client is about to place a big order.',r:['Keep the chat general, say nothing about the order, and tell compliance you overheard it.','Hint that “something big is coming” without naming the client.','Talk only about public market levels and news.','Stop replying to your friend from now on.'],best:0,worst:1,why:'Inside information must never leave the desk, even as a hint, and being exposed to it should be reported. Talking about public news is acceptable but does not deal with what you overheard.'},
+{who:'Salesperson',m:'Where are we on that client analysis I asked for?',ctx:'Two hours in, you realise you misunderstood what was asked and built the wrong analysis.',r:['Send what you have and hope it is useful.','Tell the salesperson now, clarify the request and give a new deadline.','Start again without saying anything and stay late.','Ask another intern what they think the salesperson meant.'],best:1,worst:0,why:'Own the mistake early, check what is needed and reset expectations. Handing over the wrong work without saying so wastes everyone’s time.'},
+{who:'Trader',m:'Busy one, markets are moving fast. Keep the risk sheet updated please.',ctx:'While updating it you notice a model output that looks clearly wrong.',r:['Change the inputs yourself until the output looks normal.','Interrupt the trader loudly in the middle of a trade.','Send a short, clear chat message flagging the anomaly with the numbers, and mention it at the first pause.','Ignore it, the trader probably knows.'],best:2,worst:0,why:'Flag risk concisely without disrupting execution. Changing inputs to hide a problem is the worst: it masks risk and breaks trust.'},
+{who:'Team chat',m:'Anyone free to clean up three years of trade data for the year-end review?',ctx:'The task is tedious and nobody responds.',r:['Volunteer and ask what the data will be used for, so you do it right.','Stay quiet, it is not your job.','Volunteer to look keen, then hand it in late because of other work.','Volunteer but do it quickly without checking it.'],best:0,worst:2,why:'Taking on unglamorous work and understanding its purpose builds trust. Volunteering and then not delivering is worse than not volunteering.'},
+{who:'Your manager (in front of the team)',m:'That pitch was weak. The numbers didn’t support your idea.',ctx:'You feel the criticism is partly unfair.',r:['Argue your point there and then.','Thank them, then ask for ten minutes later to understand what to improve.','Say nothing and move on.','Complain to the other interns at lunch.'],best:1,worst:0,why:'Take feedback professionally and turn it into specific improvements. Arguing in public damages the relationship most.'},
+];
+const fig=(f,fills)=>{const cs=[[6,6],[82,6],[82,82],[6,82]][f.corner];const n=f.dots;let d='';for(let k=0;k<n;k++)d+=`<circle cx="${50-(n-1)*6+k*12}" cy="14" r="4" fill="#06222e"/>`;
+ return `<svg viewBox="0 0 100 100" role="img" aria-label="figure"><rect x="${cs[0]}" y="${cs[1]}" width="12" height="12" fill="#ff2e7e"/>${d}<polygon points="50,33 66,52 56,52 56,77 44,77 44,52 34,52" fill="${fills[f.fill]}" stroke="#06222e" stroke-width="2.5" transform="rotate(${f.rot*45} 50 55)"/></svg>`};
+const fmt=(v,d)=>Number(v).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+function sheetHTML(sh){
+ if(sh.type==='table')return `<h3>${esc(sh.title)}</h3><table><thead><tr><th></th>${sh.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sh.rows.map((r,i)=>`<tr><td>${esc(r)}</td>${sh.data[i].map(v=>`<td>${fmt(v,sh.dec)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const W=640,H=420,pad=36,cw=(W-pad*2)/sh.cats.length;let out='';
+ sh.series.forEach((s,si)=>{const y0=si?H-30:H/2-30,h=150,mx=Math.max(...s.v)*1.15;
+  out+=`<text x="${pad}" y="${y0-h-12}" font-weight="600">${esc(s.name)}</text><line x1="${pad}" y1="${y0}" x2="${W-pad}" y2="${y0}" stroke="currentColor" opacity=".4"/>`;
+  s.v.forEach((v,i)=>{const bh=h*v/mx,x=pad+i*cw+cw*.2;out+=`<rect x="${x}" y="${y0-bh}" width="${cw*.6}" height="${bh}" fill="${si?'#ff2e7e':'#2f7f9b'}"/><text x="${x+cw*.3}" y="${y0-bh-5}" text-anchor="middle">${fmt(v,1)}</text><text x="${x+cw*.3}" y="${y0+16}" text-anchor="middle">${esc(sh.cats[i])}</text>`})});
+ return `<h3>${esc(sh.title)}</h3><svg class="chart" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+}
+let S={},tick=null;
+const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const seed=()=>Math.floor(Math.random()*1e9);
+function startTimer(sec,onEnd){clearInterval(tick);S.left=sec;S.paused=false;const draw=()=>{const t=document.getElementById('tm');if(t){t.textContent=mmss(S.left);t.classList.toggle('low',S.left<=Math.min(60,sec/5))}};draw();tick=setInterval(()=>{if(S.paused)return;S.left--;draw();if(S.left<=0){clearInterval(tick);onEnd()}},1000)}
+const bar=(title,timed=true)=>`<div class="bar"><h2>${title}</h2><span>${timed?`<button id="pz">${S.paused?'Reprendre':'Pause'}</button> `:''}<button id="qt">Quitter</button> ${timed?`<span class="timer" id="tm">${mmss(S.left)}</span>`:''}</span></div>`;
+const prog=(i,n)=>`<div class="prog"><i style="width:${100*i/n}%"></i></div>`;
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='pz'){S.paused=!S.paused;t.textContent=S.paused?'Reprendre':'Pause';const m=document.getElementById('tm');if(m)m.style.opacity=S.paused?.4:1}if(t.id==='qt'){clearInterval(tick);home()}});
+// ---------- history
+const HK='bank-tests-history';
+const hist=()=>{try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){return[]}};
+const saveHist=(m,txt)=>{try{const h=hist();const d=new Date();h.unshift({m,txt,d:`${d.getDate()}/${d.getMonth()+1} ${d.getHours()}h${String(d.getMinutes()).padStart(2,'0')}`});localStorage.setItem(HK,JSON.stringify(h.slice(0,30)))}catch(e){}};
+// ---------- modules
+const MOD={
+ aonnum:{t:'Numérique Aon (True / False / Cannot say)',d:'36 affirmations sur 3 feuilles de données, 12 min.',run:()=>numStart()},
+ aonind:{t:'Inductif Aon (suites de figures)',d:'20 suites, 5 min.',run:()=>indStart()},
+ sjt:{t:'Jugement situationnel',d:'8 situations de desk, choisir la meilleure et la pire réponse.',run:()=>sjtStart()},
+ shl:{t:'Numérique type SHL (5 choix)',d:'18 questions sur tableaux et graphiques, 18 min, calculatrice autorisée.',run:()=>shlStart()},
+ verbal:{t:'Raisonnement verbal (True / False / Cannot say)',d:'3 textes, 13 affirmations, 8 min.',run:()=>verStart()},
+ sw:{t:'Switch Challenge (Aon)',d:'Trouver le code qui transforme une rangée de formes, 6 min, autant que possible.',run:()=>swStart()},
+ math:{t:'Calcul mental trading',d:'80 calculs en 8 min, sans calculatrice. Typique des entretiens S&T.',run:()=>mathStart()},
+ video:{t:'Entretien vidéo différé (HireVue)',d:'Questions à l’écran, 30 s de préparation, 2 min de réponse à voix haute.',run:b=>vidStart(b)},
+};
+const BANKS=[
+ {n:'Morgan Stanley',st:'',tests:['aonnum','aonind','sjt'],src:'Invitations Morgan Stanley 2027 (stages off-cycle) : numerical, inductive et situational judgement, fournis par Aon.',vid:null},
+ {n:'Goldman Sachs',st:'',tests:['video','math'],src:'La page « Prepare » de Goldman Sachs ne liste pas de test d’aptitude pour les stages : l’étape en ligne est une HireVue (environ 3 questions, 30 s de préparation, 2 à 3 min de réponse, d’après les retours de candidats). Calcul mental ajouté pour les entretiens S&T.',vid:'gs',url:'https://www.roadtooffer.com/blog/goldman-sachs-hirevue'},
+ {n:'J.P. Morgan',st:'',tests:['video','shl','math'],src:'Retours de candidats : jeux Pymetrics (pas simulables fidèlement ici), HireVue de 5 à 7 questions, puis parfois un test numérique de type SHL pour les métiers de marché.',vid:'jpm',url:'https://www.careertestprep.com/blog/jp-morgan-online-assessment-guide'},
+ {n:'BNP Paribas',st:'',tests:['shl','verbal','sw','sjt'],src:'Selon les guides candidats : numérique, verbal, logique, Switch Challenge et jugement situationnel, selon le poste.',vid:null,url:'https://www.graduatesfirst.com/?p=1303'},
+ {n:'Société Générale',st:'',tests:['shl','verbal','sw'],src:'Site carrière SG : 3 tests de présélection en ligne, environ 1 h au total, avant l’étude du CV. Contenu probable : numérique, verbal ou logique, anglais.',vid:null,url:'https://careers.societegenerale.com/sites/default/files/2024-10/process-de-recrutement-societe-generale-stage-alternance-vie_0.pdf'},
+ {n:'Natixis, CA-CIB, Barclays et autres',st:'',tests:['shl','verbal','video','math'],src:'Pas d’information publique fiable sur leurs tests. Ce sont les formats les plus courants en banque de marché.',vid:'gen'},
+];
+function home(){clearInterval(tick);S={};const h=hist();
+ app.innerHTML=`<h1>Tests des banques</h1>
+<p>Tous les tests en ligne des banques au même endroit. Chaque banque a ses tests à elle, et chaque essai génère des questions nouvelles, avec un chrono et une correction détaillée.</p>
+<div class="grid3">${BANKS.map((b,i)=>`<div class="card"><h3>${esc(b.n)}</h3>${b.st?`<p><b>${esc(b.st)}</b></p>`:''}<p class="mut">${esc(b.src)}${b.url?` <a href="${b.url}" target="_blank" rel="noopener">Source</a>`:''}</p>${b.tests.map(k=>`<p><button data-run="${k}" data-b="${i}" style="width:100%;text-align:left">${esc(MOD[k].t)}</button></p>`).join('')}</div>`).join('')}</div>
+<h2>Tous les modules</h2><div class="grid3">${Object.entries(MOD).map(([k,m])=>`<div class="card"><h3>${esc(m.t)}</h3><p class="mut">${esc(m.d)}</p><button class="go" data-run="${k}">Commencer</button></div>`).join('')}</div>
+${h.length?`<h2>Tes derniers scores</h2><div class="rev">${h.map(x=>`<div class="s"><b>${esc(x.d)}</b> · ${esc(MOD[x.m]?MOD[x.m].t:x.m)} : ${esc(x.txt)}</div>`).join('')}</div>`:''}
+<p class="mut" style="margin-top:24px">Ces tests reproduisent les formats décrits publiquement (Aon, SHL, HireVue) et ne sont pas les vraies questions des banques. Ils sont calibrés sur le même niveau et la même pression du temps.</p>`;
+ app.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{const bk=b.dataset.b!=null?BANKS[+b.dataset.b]:null;S.bank=bk;MOD[b.dataset.run].run(bk&&bk.vid)});
+}
+const L={T:'True',F:'False',C:'Cannot say'};
+function done(m,html,txt){clearInterval(tick);saveHist(m,txt);app.innerHTML=`<div class="bar"><h1>Résultats</h1><span><button id="re" class="go">Refaire</button> <button id="qt">Accueil</button></span></div>${html}`;document.getElementById('re').onclick=()=>MOD[m].run(S.bank&&S.bank.vid)}
+const scoreBox=(lab,ok,n,att)=>`<div class="score"><div>${lab}<b>${ok} / ${n}</b>${att!=null?`${att} traitées, ${att?Math.round(100*ok/att):0} % de justesse`:''}</div></div>`;
+// ---------- Aon numerical
+function numStart(){const g=genNumerical(seed());S.n={...g,i:0,ans:[]};startTimer(720,numEnd);numDraw()}
+function numDraw(){const N=S.n;if(N.i>=N.items.length)return numEnd();const it=N.items[N.i];
+ app.innerHTML=`${bar('Numérique Aon')}${prog(N.i,N.items.length)}
+ <div class="num"><div class="card">${sheetHTML(N.sheets[it.s])}</div>
+ <div class="card"><p class="mut">Affirmation ${N.i+1} sur ${N.items.length}, feuille ${it.s+1}</p><p class="stmt">${esc(it.t)}</p>
+ <div class="ans"><button data-a="T">True</button><button data-a="F">False</button><button data-a="C">Cannot say</button></div>
+ <p><button id="skip" style="margin-top:12px">Passer</button></p></div></div>`;
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{N.ans[N.i]=b.dataset.a;N.i++;numDraw()});
+ document.getElementById('skip').onclick=()=>{N.ans[N.i]=null;N.i++;numDraw()};
+}
+function numEnd(){const N=S.n;const R=N.items.map((it,k)=>({...it,u:N.ans[k]}));const att=R.filter(x=>x.u).length,ok=R.filter(x=>x.u&&x.u===x.a).length;
+ done('aonnum',scoreBox('Numérique Aon',ok,R.length,att)+`<p class="mut">Repère : 20 réponses ou plus avec au moins 85 % de justesse, c'est un bon niveau.</p><div class="rev">${R.map((x,k)=>`<div class="${!x.u?'s':x.u===x.a?'y':'n'}"><b>${k+1}.</b> ${esc(x.t)}<br><span class="mut">Ta réponse : ${x.u?L[x.u]:'non traitée'} · Bonne réponse : <b>${L[x.a]}</b> · ${esc(x.w)}</span></div>`).join('')}</div>`,`${ok}/${R.length} (${att} traitées)`)}
+// ---------- Aon inductive
+function indStart(){S.i={items:genInductive(seed(),20),i:0,ans:[]};startTimer(300,indEnd);indDraw()}
+function indDraw(){const I=S.i;if(I.i>=I.items.length)return indEnd();const q=I.items[I.i];
+ app.innerHTML=`${bar('Inductif Aon')}${prog(I.i,I.items.length)}<div class="card"><p class="mut">Question ${I.i+1} sur ${I.items.length}. Quelle figure vient ensuite ?</p>
+ <div class="seq">${q.seq.map(f=>fig(f,q.fills)).join('')}<div class="qm">?</div></div>
+ <div class="opts">${q.opts.map((f,k)=>`<button data-k="${k}">${fig(f,q.fills)}<span>${'ABCDE'[k]}</span></button>`).join('')}</div>
+ <p><button id="skip" style="margin-top:12px">Passer</button></p></div>`;
+ app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{I.ans[I.i]=+b.dataset.k;I.i++;indDraw()});
+ document.getElementById('skip').onclick=()=>{I.ans[I.i]=null;I.i++;indDraw()};
+}
+function indEnd(){const I=S.i;const R=I.items.map((q,k)=>({...q,u:I.ans[k]}));const att=R.filter(x=>x.u!=null).length,ok=R.filter(x=>x.u===x.a).length;
+ done('aonind',scoreBox('Inductif Aon',ok,R.length,att)+`<p class="mut">Repère : 12 bonnes réponses sur 20 en 5 minutes, c'est solide.</p><div class="rev">${R.map((q,k)=>`<div class="${q.u==null?'s':q.u===q.a?'y':'n'}"><b>${k+1}.</b> Bonne réponse : <b>${'ABCDE'[q.a]}</b> · Ta réponse : ${q.u==null?'non traitée':'ABCDE'[q.u]}<br><span class="mut">Règles : ${esc(q.why)}</span></div>`).join('')}</div>`,`${ok}/20 (${att} traitées)`)}
+// ---------- SJT
+function sjtStart(){clearInterval(tick);S.j={i:0,ans:[]};sjtDraw()}
+function sjtDraw(){const J=S.j;if(J.i>=SJT.length)return sjtEnd();
+ const q=SJT[J.i];const cur=J.ans[J.i]||(J.ans[J.i]={b:null,w:null});
+ app.innerHTML=`${bar('Jugement situationnel',false)}${prog(J.i,SJT.length)}
+ <div class="card chat"><div class="msg"><b>${esc(q.who)}</b>${esc(q.m)}</div><p>${esc(q.ctx)}</p>
+ <p class="mut">Choisis la réponse la plus efficace (+) et la moins efficace (−).</p>
+ ${q.r.map((r,k)=>`<div class="resp"><span>${esc(r)}</span><button data-bb="${k}" class="${cur.b===k?'sel':''}" aria-label="La plus efficace">+</button><button data-w="${k}" class="${cur.w===k?'sel':''}" aria-label="La moins efficace">−</button></div>`).join('')}
+ <p><button class="go" id="nx" ${cur.b===null||cur.w===null?'disabled':''}>Suivant</button></p></div>`;
+ app.querySelectorAll('[data-bb]').forEach(b=>b.onclick=()=>{cur.b=+b.dataset.bb;if(cur.w===cur.b)cur.w=null;sjtDraw()});
+ app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{cur.w=+b.dataset.w;if(cur.b===cur.w)cur.b=null;sjtDraw()});
+ document.getElementById('nx').onclick=()=>{J.i++;sjtDraw()};
+}
+function sjtEnd(){const R=SJT.map((q,k)=>({...q,u:S.j.ans[k]}));const pts=R.reduce((a,q)=>a+(q.u.b===q.best)+(q.u.w===q.worst),0);
+ done('sjt',scoreBox('Jugement situationnel',pts,R.length*2)+`<div class="rev">${R.map((q,k)=>`<div class="${q.u.b===q.best&&q.u.w===q.worst?'y':'n'}"><b>${k+1}. ${esc(q.ctx)}</b><br>Plus efficace : ${esc(q.r[q.best])}<br>Moins efficace : ${esc(q.r[q.worst])}<br><span class="mut">${esc(q.why)}</span></div>`).join('')}</div>`,`${pts}/${R.length*2}`)}
+// ---------- SHL numerical
+function shlStart(){S.s={items:genSHL(seed(),18),i:0,ans:[]};startTimer(1080,shlEnd);shlDraw()}
+function shlDraw(){const Q=S.s;if(Q.i>=Q.items.length)return shlEnd();const q=Q.items[Q.i];
+ app.innerHTML=`${bar('Numérique type SHL')}${prog(Q.i,Q.items.length)}<div class="num"><div class="card">${sheetHTML(q.data)}</div>
+ <div class="card"><p class="mut">Question ${Q.i+1} sur ${Q.items.length}</p><p class="stmt">${esc(q.q)}</p>
+ <div class="ans col">${q.o.map((o,k)=>`<button data-o="${k}" style="text-align:left">${'ABCDE'[k]}. ${esc(o)}</button>`).join('')}</div>
+ <p><button id="skip" style="margin-top:12px">Passer</button></p></div></div>`;
+ app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{Q.ans[Q.i]=+b.dataset.o;Q.i++;shlDraw()});
+ document.getElementById('skip').onclick=()=>{Q.ans[Q.i]=null;Q.i++;shlDraw()};
+}
+function shlEnd(){const Q=S.s;const R=Q.items.map((q,k)=>({...q,u:Q.ans[k]}));const att=R.filter(x=>x.u!=null).length,ok=R.filter(x=>x.u===x.a).length;
+ done('shl',scoreBox('Numérique type SHL',ok,R.length,att)+`<p class="mut">Repère : 14 sur 18 ou plus, c'est un bon niveau.</p><div class="rev">${R.map((q,k)=>`<div class="${q.u==null?'s':q.u===q.a?'y':'n'}"><b>${k+1}.</b> ${esc(q.q)}<br><span class="mut">Ta réponse : ${q.u==null?'non traitée':esc(q.o[q.u])} · Bonne réponse : <b>${esc(q.o[q.a])}</b> · ${esc(q.w)}</span></div>`).join('')}</div>`,`${ok}/${R.length} (${att} traitées)`)}
+// ---------- Verbal
+const VERB=[
+{p:'Commodity trading houses have expanded rapidly over the past decade. Unlike banks, most are privately owned and are not subject to the same capital requirements. Their profits rose sharply in 2022, when energy price volatility increased, but several firms reported lower earnings in the following years as markets stabilised. Trading houses rely heavily on short-term bank financing to fund cargoes, which means that tighter credit conditions can limit their activity. Some have responded by issuing bonds or bringing in outside investors.',s:[
+ ['Most commodity trading houses are publicly listed companies.','F','The passage says most are privately owned.'],
+ ['Trading houses face the same capital requirements as banks.','F','They are “not subject to the same capital requirements”.'],
+ ['Every trading house earned less after 2022 than in 2022.','C','Only “several firms” are mentioned; nothing is said about all of them.'],
+ ['Tighter credit conditions can restrict the activity of trading houses.','T','Stated directly: reliance on bank financing means tighter credit can limit activity.']]},
+{p:'European power prices are increasingly set by gas-fired plants during peak hours, because gas is often the marginal source of supply. As renewable capacity grows, the number of hours in which gas sets the price is expected to fall. However, renewable output depends on the weather, so price swings within a day have become larger in several markets. Battery storage can reduce these swings by charging when prices are low and discharging when they are high. Investment in batteries has risen, although it remains small relative to solar and wind.',s:[
+ ['Gas-fired plants are often the marginal source of power supply in Europe.','T','Stated directly.'],
+ ['Intraday price swings have grown in several European power markets.','T','“Price swings within a day have become larger in several markets.”'],
+ ['Batteries reduce price swings by discharging when prices are low.','F','They discharge when prices are high.'],
+ ['Investment in batteries now exceeds investment in solar power.','F','It “remains small relative to solar and wind”.'],
+ ['Most battery projects in Europe are financed by utilities.','C','Financing is not discussed.']]},
+{p:'Following the 2008 financial crisis, regulators required banks to hold more capital against their trading activities. Several banks reduced their commodity trading operations as a result, while others focused on client hedging rather than proprietary positions. Exchange-traded futures have since grown as a share of commodity derivatives activity, partly because they require less capital than many over-the-counter contracts. Nevertheless, over-the-counter products remain important for corporate clients who need hedges tailored to specific volumes or delivery dates.',s:[
+ ['After 2008, banks had to hold more capital against their trading activities.','T','Stated in the first sentence.'],
+ ['All banks closed their commodity trading operations after 2008.','F','Several reduced them; others refocused on client hedging.'],
+ ['Over-the-counter contracts generally require less capital than exchange-traded futures.','F','The reverse: futures require less capital than many OTC contracts.'],
+ ['Exchange-traded futures now account for more than half of commodity derivatives activity.','C','Their share has grown, but no figure is given.']]},
+];
+function verStart(){S.v={items:VERB.flatMap((P,pi)=>P.s.map(s=>({pi,t:s[0],a:s[1],w:s[2]}))),i:0,ans:[]};startTimer(480,verEnd);verDraw()}
+function verDraw(){const V=S.v;if(V.i>=V.items.length)return verEnd();const it=V.items[V.i];
+ app.innerHTML=`${bar('Raisonnement verbal')}${prog(V.i,V.items.length)}<div class="num"><div class="card"><h3>Text ${it.pi+1}</h3><p>${esc(VERB[it.pi].p)}</p></div>
+ <div class="card"><p class="mut">Affirmation ${V.i+1} sur ${V.items.length}. Réponds uniquement à partir du texte.</p><p class="stmt">${esc(it.t)}</p>
+ <div class="ans"><button data-a="T">True</button><button data-a="F">False</button><button data-a="C">Cannot say</button></div></div></div>`;
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{V.ans[V.i]=b.dataset.a;V.i++;verDraw()});
+}
+function verEnd(){const V=S.v;const R=V.items.map((x,k)=>({...x,u:V.ans[k]}));const att=R.filter(x=>x.u).length,ok=R.filter(x=>x.u===x.a).length;
+ done('verbal',scoreBox('Raisonnement verbal',ok,R.length,att)+`<p class="mut">Ces 3 textes sont fixes : au deuxième essai, ton score mesure surtout ta mémoire. Le piège classique, c'est « Cannot say » contre « False » : « False » veut dire que le texte dit le contraire.</p><div class="rev">${R.map((x,k)=>`<div class="${!x.u?'s':x.u===x.a?'y':'n'}"><b>${k+1}.</b> ${esc(x.t)}<br><span class="mut">Ta réponse : ${x.u?L[x.u]:'non traitée'} · Bonne réponse : <b>${L[x.a]}</b> · ${esc(x.w)}</span></div>`).join('')}</div>`,`${ok}/${R.length}`)}
+// ---------- Switch
+const SH=['<circle cx="20" cy="20" r="13" fill="#2f7f9b"/>','<polygon points="20,6 34,33 6,33" fill="#ff2e7e"/>','<rect x="8" y="8" width="24" height="24" fill="#06222e"/>','<polygon points="20,5 35,20 20,35 5,20" fill="#e8a400"/>'];
+const shp=k=>`<svg viewBox="0 0 40 40" width="44" height="44" style="background:#fff;border-radius:6px;border:1px solid var(--line)">${SH[k]}</svg>`;
+const row=a=>`<span style="display:inline-flex;gap:6px">${a.map(shp).join('')}</span>`;
+const opBox=c=>`<span style="display:inline-grid;place-items:center;min-width:72px;height:44px;border:2px solid var(--ink);border-radius:8px;font:700 20px 'Space Grotesk'">${c}</span>`;
+function swStart(){S.w={items:genSwitch(seed(),80),i:0,ans:[]};startTimer(360,swEnd);swDraw()}
+function swDraw(){const W=S.w;if(W.i>=W.items.length)return swEnd();const q=W.items[W.i];
+ const ops=q.two?(q.hideFirst?opBox('?')+' → '+opBox(q.known):opBox(q.known)+' → '+opBox('?')):opBox('?');
+ app.innerHTML=`${bar('Switch Challenge')}<div class="card"><p class="mut">Question ${W.i+1}. Le code indique, pour chaque position de la rangée de sortie, quelle position de l'entrée elle reprend. Par exemple, avec 2134, la sortie commence par la 2e forme de l'entrée.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0">${row(q.inp)} → ${ops} → ${row(q.res)}</div>
+ <p>Quel code remplace le « ? » ?</p><div class="ans">${q.os.map((o,k)=>`<button data-o="${k}" style="font-size:20px">${o}</button>`).join('')}</div></div>`;
+ app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{W.ans[W.i]=+b.dataset.o;W.i++;swDraw()});
+}
+function swEnd(){const W=S.w;const R=W.items.slice(0,W.i).map((q,k)=>({...q,u:W.ans[k]}));const ok=R.filter(x=>x.u===x.a).length;
+ done('sw',scoreBox('Switch Challenge',ok,R.length,R.length)+`<p class="mut">Repère : environ 20 bonnes réponses en 6 minutes avec très peu d'erreurs, c'est un bon niveau. La précision compte autant que la vitesse.</p><div class="rev">${R.map((q,k)=>`<div class="${q.u===q.a?'y':'n'}"><b>${k+1}.</b> Bonne réponse : <b>${q.os[q.a]}</b> · Ta réponse : ${q.os[q.u]}</div>`).join('')}</div>`,`${ok} justes sur ${R.length}`)}
+// ---------- Mental maths
+function mathStart(){S.m={items:genMental(seed(),80),i:0,ans:[]};startTimer(480,mathEnd);mathDraw()}
+function mathDraw(){const M=S.m;if(M.i>=M.items.length)return mathEnd();const q=M.items[M.i];
+ app.innerHTML=`${bar('Calcul mental')}${prog(M.i,M.items.length)}<div class="card"><p class="mut">Question ${M.i+1} sur ${M.items.length}. Tape ta réponse puis Entrée. Pour les décimales, utilise un point ou une virgule.</p>
+ <form id="f"><p class="stmt" style="font-size:32px">${esc(q.q)} = ?</p><input id="in" inputmode="decimal" autocomplete="off" style="font:600 24px Inter;padding:10px;border-radius:10px;border:2px solid var(--ink);width:min(100%,260px)"> <button class="go">Valider</button> <button type="button" id="skip">Passer</button></form></div>`;
+ const inp=document.getElementById('in');inp.focus();
+ document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=parseFloat(inp.value.replace(',','.').replace(/\s/g,''));M.ans[M.i]=isNaN(v)?null:v;M.i++;mathDraw()};
+ document.getElementById('skip').onclick=()=>{M.ans[M.i]=null;M.i++;mathDraw()};
+}
+function mathEnd(){const M=S.m;const R=M.items.slice(0,M.i).map((q,k)=>({...q,u:M.ans[k]}));const ok=R.filter(x=>x.u!=null&&Math.abs(x.u-x.a)<0.005+1e-9*Math.abs(x.a)).length;
+ done('math',scoreBox('Calcul mental',ok,M.items.length,R.length)+`<p class="mut">Repère : plus de 50 justes en 8 minutes, c'est très bon. Pour une erreur de calcul sur ce type de test, retire un point.</p><div class="rev">${R.map((q,k)=>{const g=q.u!=null&&Math.abs(q.u-q.a)<0.005+1e-9*Math.abs(q.a);return `<div class="${q.u==null?'s':g?'y':'n'}"><b>${esc(q.q)}</b> = ${fmt(q.a,Number.isInteger(q.a)?0:4).replace(/0+$/,'').replace(/\.$/,'')} · Ta réponse : ${q.u==null?'—':esc(q.u)}</div>`}).join('')}</div>`,`${ok} justes / ${R.length} faites`)}
+// ---------- Video
+const VQ={
+ gen:['Walk me through your CV.','Why Sales & Trading rather than investment banking?','Why commodities?','Tell me about a market you follow closely and what is driving it right now.','Pitch me a trade idea.','Describe a time you persuaded someone who disagreed with you.','Tell me about a mistake you made and how you handled it.','Describe a time you worked under intense time pressure.','Tell me about a time your team was not performing well. What did you do?','What recent piece of financial news caught your attention, and why?','Describe yourself in three words.','Where do you see yourself in five years?'],
+ gs:['Why Goldman Sachs?','Tell me about a challenge you overcame.','Describe a disagreement with a teammate and how you resolved it.','Walk me through your CV.','Describe yourself in three words.'],
+ jpm:['Why J.P. Morgan?','Tell me about a time you showed leadership.','Tell me about a time you had to adapt quickly to a change.'],
+};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function vidStart(b){const key=b||'gen';const n=key==='gs'?3:key==='jpm'?6:5;const own=VQ[key]||[];const qs=shuf(own).slice(0,Math.min(own.length,key==='gen'?n:2));const rest=shuf(VQ.gen.filter(x=>!qs.includes(x))).slice(0,n-qs.length);S.vd={qs:shuf([...qs,...rest]),i:0,notes:[],key};vidPrep()}
+function vidPrep(){const V=S.vd;if(V.i>=V.qs.length)return vidEnd();
+ app.innerHTML=`${bar('Entretien vidéo différé')}${prog(V.i,V.qs.length)}<div class="card"><p class="mut">Question ${V.i+1} sur ${V.qs.length} · Préparation</p><p class="stmt" style="font-size:26px">${esc(V.qs[V.i])}</p><p>Prépare ta réponse dans ta tête. L'enregistrement démarre automatiquement.</p><p><button class="go" id="st">Commencer à répondre</button></p></div>`;
+ startTimer(30,vidAns);document.getElementById('st').onclick=vidAns}
+function vidAns(){const V=S.vd;
+ app.innerHTML=`${bar('Entretien vidéo différé')}${prog(V.i,V.qs.length)}<div class="card"><p class="mut">Question ${V.i+1} sur ${V.qs.length} · Réponse en cours. Parle à voix haute en regardant ta webcam ou ton téléphone en train de filmer.</p><p class="stmt" style="font-size:26px">${esc(V.qs[V.i])}</p>
+ <textarea id="nt" rows="4" placeholder="Tes notes après coup (facultatif)" style="width:100%;font:16px Inter;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></textarea><p><button class="go" id="fn">Terminer la réponse</button></p></div>`;
+ const fin=()=>{V.notes[V.i]=(document.getElementById('nt')||{}).value||'';V.i++;vidPrep()};startTimer(120,fin);document.getElementById('fn').onclick=fin}
+function vidEnd(){const V=S.vd;
+ done('video',`<p>Tu as répondu à ${V.qs.length} questions. Si tu t'es filmé, réécoute-toi en te posant trois questions : as-tu répondu en moins de 2 minutes, ta première phrase répondait-elle directement à la question, et as-tu donné un exemple concret ?</p>
+ <div class="rev"><div class="s"><b>Questions de comportement (un échec, un conflit, la pression…)</b> : utilise la méthode STAR. Situation et tâche en 20 secondes, puis surtout ton action, et un résultat chiffré si possible.</div><div class="s"><b>Pitch de trade</b> : ta conviction, le catalyseur, l'instrument (future, option, spread), le risque et ton stop, puis ce qui te ferait sortir de la position.</div><div class="s"><b>Pourquoi cette banque</b> : un fait précis sur sa franchise, une personne de la banque que tu as rencontrée, et ce que tu veux y apprendre.</div></div>
+ <div class="rev" style="margin-top:12px">${V.qs.map((q,k)=>`<div class="s"><b>${esc(q)}</b>${V.notes[k]?`<br><span class="mut">${esc(V.notes[k])}</span>`:''}</div>`).join('')}</div>`,`${V.qs.length} questions`)}
+home();
+}
+</script></body></html>
