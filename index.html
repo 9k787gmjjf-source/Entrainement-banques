@@ -50,6 +50,9 @@ thead th{font-weight:600;border-bottom:2px solid var(--ink)}
 .chart{width:100%;height:auto;display:block}
 .chart text{fill:var(--ink);font:12px Inter,sans-serif}
 details{margin-top:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.tabs button{min-height:38px;padding:4px 12px;font-size:14px}
+.mail{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}.mail p{margin:.4em 0}
+.pzm{display:none}body.pzd .pzm{display:block;font-weight:600}body.pzd .mdata>*:not(.pzm){filter:blur(10px);pointer-events:none;user-select:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main id="app"><h1>Tests des banques</h1><p>Chargement…</p></main>
 <script>
@@ -139,6 +142,156 @@ function genNumerical(seed){
     shuffle([...T.map(f=>f()),...T.slice(0,4).map(f=>f()),...shuffle(C).slice(0,2).map(f=>f())]).slice(0,12).forEach(x=>items.push({...x,s}));
   }
   return{sheets,items};
+}
+
+// ---------- Aon numerical, multiple choice with tabs (Morgan Stanley style)
+const TRAPS={
+ fx:{n:'Conversion de devise à l’envers',tip:'Taux donné en « unités de devise locale pour 1 USD » : pour passer en USD on DIVISE. Vérifie l’ordre de grandeur (100 GBP ≈ 125 USD, pas 80).'},
+ nofx:{n:'Conversion oubliée',tip:'Avant de comparer ou d’additionner des régions, tout mettre dans la même devise. On n’additionne jamais des EUR et des GBP.'},
+ row:{n:'Mauvaise ligne',tip:'Pose le doigt (ou le curseur) sur la ligne ET la colonne avant de lire. Relis le nom de la région dans la question.'},
+ year:{n:'Mauvaise année / colonne',tip:'Entoure mentalement l’année demandée ; attention aux questions « from 2024 to 2025 » où l’on prend la colonne d’à côté.'},
+ tab:{n:'Mauvais onglet / mauvaise série',tip:'Aon répartit les données sur plusieurs onglets : vérifie que tu lis le bon tableau (taux 2024 ≠ taux 2025, marge ≠ coûts).'},
+ unit:{n:'Erreur d’unité (milliers / millions / milliards)',tip:'Écris l’unité à côté de chaque nombre. Milliards × % = milliards ; « per employee » en milliers = ×1 000.'},
+ base:{n:'Mauvaise base de pourcentage',tip:'Une variation se calcule toujours sur la valeur DE DÉPART : (nouveau − ancien) / ancien.'},
+ pp:{n:'% vs points de pourcentage',tip:'Passer de 20 % à 25 %, c’est +5 points de pourcentage mais +25 % en relatif. Lis bien « percentage points » ou « per cent ».'},
+ inv:{n:'Inverse d’un pourcentage',tip:'Si X a augmenté de 20 % pour donner 120, la valeur de départ est 120 / 1,20 = 100, pas 120 × 0,80 = 96.'},
+ cagr:{n:'Croissance annuelle moyenne (CAGR)',tip:'Sur 2 ans : (fin / début)^(1/2) − 1. Diviser la croissance totale par 2 surestime le taux.'},
+ comp:{n:'Mauvaise grandeur (coût vs profit, total vs part)',tip:'Relis ce qui est demandé : profit = revenu × (1 − ratio de coûts) ; une part = élément / total.'},
+ calc:{n:'Erreur de calcul / arrondi',tip:'Refais le calcul une 2e fois à la calculatrice avant de cliquer ; garde les décimales jusqu’au bout.'},
+ time:{n:'Temps écoulé',tip:'Si tu bloques au-delà de 45 s, choisis la réponse la plus plausible et avance.'},
+};
+function genAonMCQ(seed,nCases=3,perCase=6,only=null){
+  const rnd=mkRng(seed);const{ri,pick,shuffle}=mkKit(rnd);
+  const f=(v,d)=>v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const THEMES=[
+   {ent:'Halden Capital Markets',what:'Sales & Trading revenue',hc:'Front-office headcount',mk:'European S&T fee pool',lines:['Rates','FX','Credit','Equities','Commodities']},
+   {ent:'Norvik Commodities',what:'Physical trading revenue',hc:'Trading staff',mk:'Global physical commodities trading margin pool',lines:['Crude oil','Refined products','LNG','Metals','Agriculture']},
+   {ent:'Altamira Asset Management',what:'Management fee revenue',hc:'Investment staff',mk:'European active fund fee pool',lines:['Equity funds','Fixed income','Multi-asset','Alternatives','Money market']},
+   {ent:'Corvo Energy Trading',what:'Power & gas trading revenue',hc:'Desk headcount',mk:'European power & gas trading revenue pool',lines:['Power','Natural gas','Emissions','Renewables PPAs','Weather']},
+   {ent:'Bastide Securities',what:'Equity derivatives revenue',hc:'Front-office headcount',mk:'EMEA equity derivatives revenue pool',lines:['Flow options','Structured products','Index futures','Variance swaps','Delta one']},
+  ];
+  const REG=[['Eurozone','EUR'],['United Kingdom','GBP'],['Switzerland','CHF'],['Sweden','SEK'],['Poland','PLN'],['United States','USD']];
+  const RATE={EUR:[.92,.05],GBP:[.79,.05],CHF:[.89,.05],SEK:[10.6,.7],PLN:[4.05,.25],USD:[1,0]};
+  const cases=[],items=[];
+  const themes=shuffle(THEMES);
+  for(let c=0;c<nCases;c++){
+    const th=themes[c%themes.length];
+    const regs=shuffle(REG.slice(0,5)).slice(0,3).concat([REG[5]]); // 3 non-USD + US
+    const Y=['2023','2024','2025'];
+    // local revenue (millions). SEK/PLN larger numbers
+    const rev=regs.map(([_,cur])=>{const m=cur==='SEK'?ri(2400,9000):cur==='PLN'?ri(900,3600):ri(180,950);let v=m;return Y.map((_,k)=>{if(k)v=Math.round(v*(0.86+rnd()*0.36));return v})});
+    const rate=regs.map(([_,cur])=>{const [b,s]=RATE[cur];return Y.map(()=>cur==='USD'?1:Math.round((b+(rnd()*2-1)*s)*(b>5?100:1000))/(b>5?100:1000))});
+    const cost=regs.map(()=>{const a=[ri(52,81)];for(let k=1;k<3;k++){let x;do{x=ri(52,81)}while(x===a[k-1]);a.push(x)}return a});          // cost ratio % of revenue
+    const hc=regs.map(()=>{let h=ri(90,620);return Y.map((_,k)=>{if(k)h=Math.round(h*(0.9+rnd()*0.25));return h})});
+    const pool=Y.map(()=>Math.round((ri(180,420)/10)*10)/10); // USD bn
+    const share=Y.map(()=>Math.round((2+rnd()*5)*10)/10);   // %
+    const R=i=>regs[i][0],C=i=>regs[i][1];
+    const tabs=[
+      {name:'Revenue',title:`${th.ent}: ${th.what} by region (local currency, millions)`,cols:Y,rows:regs.map(r=>`${r[0]} (${r[1]})`),data:rev,dec:0},
+      {name:'FX rates',title:'Average exchange rates (units of local currency per 1 USD)',cols:Y,rows:regs.slice(0,3).map(r=>r[1]),data:rate.slice(0,3),dec:2,rdec:rate.slice(0,3).map((_,i)=>regs[i][1]==='SEK'?2:3)},
+      {name:'Costs & staff',title:`Operating cost ratio (% of revenue) and ${th.hc.toLowerCase()} (people)`,cols:Y.map(y=>`Cost % ${y}`).concat(Y.map(y=>`Staff ${y}`)),rows:regs.map(r=>r[0]),data:regs.map((_,i)=>cost[i].concat(hc[i])),dec:0},
+      {name:'Market',type:'chart',title:`${th.mk} (USD billion) and ${th.ent}'s market share (%)`,cats:Y,series:[{name:'Fee pool (USD bn)',v:pool,d:1},{name:`${th.ent} share (%)`,v:share,d:1}]},
+    ];
+    // business mix (% of group USD revenue) for 2024 and 2025
+    const mixv=k=>{let w=th.lines.map(()=>5+rnd()*30);const t=w.reduce((a,b)=>a+b,0);w=w.map(x=>Math.round(1000*x/t)/10);w[0]=Math.round((100-w.slice(1).reduce((a,b)=>a+b,0))*10)/10;return w};
+    const mix=[mixv(),mixv()];
+    // CFO memo
+    const tax=ri(19,30),bonus=ri(25,40),oi=ri(0,2),oneoff=Math.max(2,Math.round(rev[oi][2]*(cost[oi][2]/100)*(0.04+rnd()*0.06))),ti=ri(0,2),tg=ri(3,14);
+    const f26=Math.round(rate[ti][2]*(1+(rnd()*2-1)*.06)*(rate[ti][2]>5?100:1000))/(rate[ti][2]>5?100:1000);
+    const memo={tax,bonus,oi,oneoff,ti,tg,f26};
+    const cfoN=pick(['Claire Mercier','Jonas Lindqvist','Sofia Bianchi','Daniel Osei','Hannah Weber']);
+    const txt=[
+      `From: ${cfoN}, Chief Financial Officer`,`To: Heads of business`,`Subject: 2025 results and 2026 planning`,``,
+      `Dear all,`,``,
+      `Thank you for your work this year. A few points ahead of the planning meeting on Friday:`,
+      `• The group's effective corporate tax rate is ${tax}% of operating profit. This will be unchanged in 2026.`,
+      `• The 2025 cost ratio shown for ${R(oi)} includes a one-off restructuring charge of ${C(oi)} ${oneoff} million. Please exclude it when you discuss underlying performance.`,
+      `• The 2025 bonus pool will be set at ${bonus}% of group operating profit, measured in US dollars and before tax.`,
+      `• For 2026, we are targeting ${R(ti)} revenue growth of ${tg}% in local currency. Treasury forecasts an average 2026 rate of ${f(f26,rate[ti][2]>5?2:3)} ${C(ti)} per USD.`,
+      `• Headcount should stay flat in all regions in 2026, except where a business case is approved.`,``,
+      `Please remember that the market data in the planning pack comes from an external provider and is restated each year.`,``,
+      `Best regards,`,cfoN];
+    tabs.push({name:'Business mix',type:'hbar',title:`${th.ent}: revenue by business line (% of group revenue in USD)`,cats:th.lines,series:[{name:Y[1],v:mix[0]},{name:Y[2],v:mix[1]}]});
+    tabs.push({name:'CFO email',type:'text',title:'Internal email',lines:txt});
+    cases.push({theme:th.ent,tabs});
+    const ci=cases.length-1;
+    const usd=(i,k)=>rev[i][k]/rate[i][k];
+    const other=(i)=>{let j;do{j=ri(0,3)}while(j===i);return j};
+    const oy=(k)=>{let j;do{j=ri(0,2)}while(j===k);return j};
+    const nonUS=()=>ri(0,2);
+    // templates: each returns {q,v,d,u,steps,traps:[[value,type]]}
+    const T={
+     conv:()=>{const i=nonUS(),k=ri(0,2);const v=usd(i,k);return{q:`What was ${R(i)} revenue in ${Y[k]} in US dollars?`,v,d:1,u:'USD m',pre:'',
+       steps:`${f(rev[i][k],0)} ${C(i)} m ÷ ${f(rate[i][k],tabs[1].rdec[i])} (${C(i)} per USD, ${Y[k]}) = ${f(v,1)} USD m.`,
+       traps:[[rev[i][k]*rate[i][k],'fx'],[rev[i][k]/rate[i][oy(k)],'year'],[rev[i][k],'nofx'],[rev[i][k]/rate[(i+1)%3][k],'tab'],[usd(other(i)===3?(i+1)%3:other(i),k),'row']]}},
+     growth:()=>{const i=ri(0,3),k=ri(1,2),j=k-1;const v=100*(rev[i][k]/rev[i][j]-1);return{q:`By what percentage did ${R(i)} revenue (in local currency) change between ${Y[j]} and ${Y[k]}?`,v,d:1,u:'%',sign:true,
+       steps:`(${f(rev[i][k],0)} − ${f(rev[i][j],0)}) ÷ ${f(rev[i][j],0)} = ${v>=0?'+':''}${f(v,1)} %.`,
+       traps:[[100*(rev[i][k]-rev[i][j])/rev[i][k],'base'],[100*(rev[i][j]/rev[i][k]-1),'base'],[100*(rev[other(i)][k]/rev[other(i)][j]-1),'row'],[k===2?100*(rev[i][1]/rev[i][0]-1):100*(rev[i][2]/rev[i][1]-1),'year'],[i<3?100*(usd(i,k)/usd(i,j)-1):v*1.1,'tab']]}},
+     usdgrowth:()=>{const i=nonUS();const v=100*(usd(i,2)/usd(i,1)-1);return{q:`Measured in US dollars, by what percentage did ${R(i)} revenue change from ${Y[1]} to ${Y[2]}?`,v,d:1,u:'%',sign:true,
+       steps:`${Y[1]} : ${f(rev[i][1],0)} ÷ ${f(rate[i][1],tabs[1].rdec[i])} = ${f(usd(i,1),1)} USD m ; ${Y[2]} : ${f(rev[i][2],0)} ÷ ${f(rate[i][2],tabs[1].rdec[i])} = ${f(usd(i,2),1)} USD m. Variation = ${f(v,1)} %. Piège : la croissance en devise locale (${f(100*(rev[i][2]/rev[i][1]-1),1)} %) ignore l’effet de change.`,
+       traps:[[100*(rev[i][2]/rev[i][1]-1),'nofx'],[100*((rev[i][2]*rate[i][2])/(rev[i][1]*rate[i][1])-1),'fx'],[100*(usd(i,2)-usd(i,1))/usd(i,2),'base'],[100*(usd(i,1)/usd(i,0)-1),'year']]}},
+     share:()=>{const i=ri(0,3),k=ri(0,2);const tot=[0,1,2,3].reduce((a,x)=>a+usd(x,k),0);const v=100*usd(i,k)/tot;const totL=rev.reduce((a,r)=>a+r[k],0);return{q:`What percentage of ${th.ent}'s total ${Y[k]} revenue (in USD) came from ${R(i)}?`,v,d:1,u:'%',
+       steps:`Convertir chaque région en USD pour ${Y[k]} : ${[0,1,2,3].map(x=>`${C(x)} ${f(usd(x,k),1)}`).join(', ')} → total ${f(tot,1)} USD m. Part = ${f(usd(i,k),1)} ÷ ${f(tot,1)} = ${f(v,1)} %.`,
+       traps:[[100*rev[i][k]/totL,'nofx'],[100*usd(i,oy(k))/[0,1,2,3].reduce((a,x)=>a+usd(x,oy(k)),0),'year'],[100*usd(other(i),k)/tot,'row'],[100*usd(i,k)/(tot-usd(i,k)),'base']]}},
+     profit:()=>{const i=nonUS(),k=ri(0,2);const v=usd(i,k)*(1-cost[i][k]/100);return{q:`What was the operating profit of ${R(i)} in ${Y[k]}, in US dollars? (Operating profit = revenue − operating costs)`,v,d:1,u:'USD m',
+       steps:`Revenu USD = ${f(rev[i][k],0)} ÷ ${f(rate[i][k],tabs[1].rdec[i])} = ${f(usd(i,k),1)} ; × (1 − ${cost[i][k]} %) = ${f(v,1)} USD m.`,
+       traps:[[usd(i,k)*cost[i][k]/100,'comp'],[rev[i][k]*(1-cost[i][k]/100),'nofx'],[rev[i][k]*rate[i][k]*(1-cost[i][k]/100),'fx'],[usd(i,k)*(1-cost[i][oy(k)]/100),'year']]}},
+     pp:()=>{const i=ri(0,3);const m1=100-cost[i][1],m2=100-cost[i][2];const v=m2-m1;return{q:`By how many percentage points did ${R(i)}'s operating margin change from ${Y[1]} to ${Y[2]}? (Operating margin = 100% − cost ratio)`,v,d:1,u:'pp',sign:true,
+       steps:`Marge ${Y[1]} = 100 − ${cost[i][1]} = ${m1} % ; marge ${Y[2]} = 100 − ${cost[i][2]} = ${m2} %. Écart = ${v>=0?'+':''}${f(v,1)} points. Piège : la variation relative (${f(100*(m2/m1-1),1)} %) n’est pas en points.`,
+       traps:[[100*(m2/m1-1),'pp'],[-v,'comp'],[100*(cost[i][2]/cost[i][1]-1),'pp'],[(100-cost[other(i)][2])-(100-cost[other(i)][1]),'row']].filter(t=>Math.abs(t[0]-v)>.05)}},
+     relcost:()=>{const i=ri(0,3),k=ri(1,2);const v=100*(cost[i][k]/cost[i][k-1]-1);return{q:`By what percentage (relative change) did ${R(i)}'s cost ratio change between ${Y[k-1]} and ${Y[k]}?`,v,d:1,u:'%',sign:true,
+       steps:`(${cost[i][k]} − ${cost[i][k-1]}) ÷ ${cost[i][k-1]} = ${f(v,1)} %. Piège : ${f(cost[i][k]-cost[i][k-1],0)} est l’écart en points, pas en %.`,
+       traps:[[cost[i][k]-cost[i][k-1],'pp'],[100*(cost[i][k]-cost[i][k-1])/cost[i][k],'base'],[100*((100-cost[i][k])/(100-cost[i][k-1])-1),'comp'],[100*(hc[i][k]/hc[i][k-1]-1),'tab']]}},
+     perhead:()=>{const i=nonUS(),k=ri(0,2);const v=1000*usd(i,k)/hc[i][k];return{q:`What was revenue per member of staff in ${R(i)} in ${Y[k]}, in thousands of US dollars?`,v,d:0,u:'USD k',
+       steps:`${f(usd(i,k),1)} USD m (= ${f(rev[i][k],0)} ÷ ${f(rate[i][k],tabs[1].rdec[i])}) ÷ ${hc[i][k]} personnes = ${f(usd(i,k)/hc[i][k],3)} USD m = ${f(v,0)} USD k.`,
+       traps:[[usd(i,k)/hc[i][k]*100,'unit'],[1000*rev[i][k]/hc[i][k],'nofx'],[1000*rev[i][k]*rate[i][k]/hc[i][k],'fx'],[1000*usd(i,k)/hc[i][oy(k)],'year']]}},
+     market:()=>{const k=ri(0,2);const v=pool[k]*share[k]*10;return{q:`Based on the market chart, what was ${th.ent}'s implied revenue in ${Y[k]}, in USD million?`,v,d:0,u:'USD m',
+       steps:`${f(pool[k],1)} USD bn × ${f(share[k],1)} % = ${f(pool[k]*share[k]/100,3)} USD bn = ${f(v,0)} USD m.`,
+       traps:[[v/1000,'unit'],[v/10,'unit'],[pool[oy(k)]*share[k]*10,'year'],[pool[k]*share[oy(k)]*10,'year']]}},
+     inv:()=>{const i=ri(0,3);const p=ri(8,35);const v=rev[i][0]/(1+p/100);return{q:`${R(i)} revenue in ${Y[0]} was ${p}% higher than in 2022. What was ${R(i)} revenue in 2022, in local currency (millions)?`,v,d:0,u:C(i)+' m',
+       steps:`${f(rev[i][0],0)} ÷ ${f(1+p/100,2)} = ${f(v,0)}. Piège : ${f(rev[i][0],0)} × (1 − ${p} %) = ${f(rev[i][0]*(1-p/100),0)} est faux.`,
+       traps:[[rev[i][0]*(1-p/100),'inv'],[rev[i][0]*(1+p/100),'inv'],[rev[i][1]/(1+p/100),'year'],[rev[other(i)][0]/(1+p/100),'row']]}},
+     cagr:()=>{const i=ri(0,3);const v=100*(Math.sqrt(rev[i][2]/rev[i][0])-1);return{q:`What was the compound annual growth rate (CAGR) of ${R(i)} revenue (local currency) from ${Y[0]} to ${Y[2]}?`,v,d:1,u:'%',sign:true,
+       steps:`(${f(rev[i][2],0)} ÷ ${f(rev[i][0],0)})^(1/2) − 1 = ${f(v,1)} % par an (2 années de croissance).`,
+       traps:[[100*(rev[i][2]/rev[i][0]-1)/2,'cagr'],[100*(rev[i][2]/rev[i][0]-1),'cagr'],[100*(Math.cbrt(rev[i][2]/rev[i][0])-1),'cagr'],[100*(Math.sqrt(rev[other(i)][2]/rev[other(i)][0])-1),'row']]}},
+     hcdiff:()=>{const i=ri(0,3),j=other(i),k=ri(0,2);const v=usd(i,k)*(1-cost[i][k]/100)-usd(j,k)*(1-cost[j][k]/100);const q=`In ${Y[k]}, how much more (or less, if negative) operating profit did ${R(i)} make than ${R(j)}, in USD million?`;return{q,v,d:1,u:'USD m',sign:true,
+       steps:`${R(i)} : ${f(usd(i,k),1)} × (1 − ${cost[i][k]} %) = ${f(usd(i,k)*(1-cost[i][k]/100),1)} ; ${R(j)} : ${f(usd(j,k),1)} × (1 − ${cost[j][k]} %) = ${f(usd(j,k)*(1-cost[j][k]/100),1)}. Écart = ${f(v,1)} USD m.`,
+       traps:[[usd(i,k)-usd(j,k),'comp'],[rev[i][k]*(1-cost[i][k]/100)-rev[j][k]*(1-cost[j][k]/100),'nofx'],[usd(i,k)*cost[i][k]/100-usd(j,k)*cost[j][k]/100,'comp'],[usd(i,oy(k))*(1-cost[i][oy(k)]/100)-usd(j,oy(k))*(1-cost[j][oy(k)]/100),'year']]}},
+     netprofit:()=>{const i=ri(0,3),k=ri(0,2);const op=usd(i,k)*(1-cost[i][k]/100);const v=op*(1-tax/100);return{q:`Using the tax rate given in the CFO's email, what was ${R(i)}'s profit after tax in ${Y[k]}, in USD million?`,v,d:1,u:'USD m',
+       steps:`Revenu USD ${f(usd(i,k),1)} (${f(rev[i][k],0)} ÷ ${i<3?f(rate[i][k],tabs[1].rdec[i]):'1'}) × (1 − ${cost[i][k]} %) = résultat opérationnel ${f(op,1)} ; × (1 − ${tax} %) = ${f(v,1)} USD m.`,
+       traps:[[op,'comp'],[op-usd(i,k)*tax/100,'comp'],[op*tax/100,'comp'],[i<3?rev[i][k]*(1-cost[i][k]/100)*(1-tax/100):v*1.08,i<3?'nofx':'calc'],[usd(i,oy(k))*(1-cost[i][oy(k)]/100)*(1-tax/100),'year']]}},
+     bonus:()=>{const k=2;const ops=[0,1,2,3].map(x=>usd(x,k)*(1-cost[x][k]/100));const tot=ops.reduce((a,b)=>a+b,0);const v=tot*bonus/100;const totRev=[0,1,2,3].reduce((a,x)=>a+usd(x,k),0);return{q:`According to the CFO's email, what will be the size of the ${Y[k]} bonus pool, in USD million?`,v,d:1,u:'USD m',
+       steps:`Résultat opérationnel ${Y[k]} en USD par région : ${[0,1,2,3].map(x=>`${C(x)} ${f(ops[x],1)}`).join(', ')} → total ${f(tot,1)}. Bonus = ${bonus} % × ${f(tot,1)} = ${f(v,1)} USD m (avant impôt, donc on n'applique pas le taux d'impôt).`,
+       traps:[[totRev*bonus/100,'comp'],[v*(1-tax/100),'comp'],[rev.reduce((a,r,x)=>a+r[k]*(1-cost[x][k]/100),0)*bonus/100,'nofx'],[[0,1,2,3].reduce((a,x)=>a+usd(x,1)*(1-cost[x][1]/100),0)*bonus/100,'year']]}},
+     oneoff:()=>{const i=oi,k=2;const cst=rev[i][k]*cost[i][k]/100;const v=100*(1-(cst-oneoff)/rev[i][k]);const m=100-cost[i][k];return{q:`Excluding the one-off charge mentioned in the CFO's email, what was ${R(i)}'s underlying operating margin in ${Y[k]}?`,v,d:1,u:'%',
+       steps:`Coûts ${Y[k]} = ${f(rev[i][k],0)} × ${cost[i][k]} % = ${f(cst,1)} ${C(i)} m ; hors exceptionnel : ${f(cst,1)} − ${oneoff} = ${f(cst-oneoff,1)}. Marge = 1 − ${f(cst-oneoff,1)} ÷ ${f(rev[i][k],0)} = ${f(v,1)} %. Le piège : la charge est en ${C(i)}, pas en USD.`,
+       traps:[[m,'comp'],[100*(1-(cst+oneoff)/rev[i][k]),'comp'],[100*(1-(cst-oneoff*rate[i][k])/rev[i][k]),'fx'],[100*(1-(cst-oneoff/rate[i][k])/rev[i][k]),'fx'],[100*oneoff/rev[i][k]+m+1,'calc']]}},
+     target:()=>{const i=ti;const loc=rev[i][2]*(1+tg/100);const v=loc/f26;return{q:`If the 2026 target in the CFO's email is met, what will ${R(i)} revenue be in 2026, in USD million, at the forecast exchange rate?`,v,d:1,u:'USD m',
+       steps:`${f(rev[i][2],0)} × ${f(1+tg/100,2)} = ${f(loc,1)} ${C(i)} m ; ÷ ${f(f26,f26>5?2:3)} (taux prévu 2026) = ${f(v,1)} USD m.`,
+       traps:[[loc/rate[i][2],'tab'],[loc*f26,'fx'],[rev[i][2]/f26,'comp'],[rev[i][1]*(1+tg/100)/f26,'year'],[usd(i,2)*(1+tg/100)*1.0+ (usd(i,2)*(1+tg/100)===loc/rate[i][2]?0:0),'tab']]}},
+     mix:()=>{const k=ri(1,2),l=ri(0,4);const tot=[0,1,2,3].reduce((a,x)=>a+usd(x,k),0);const sh=mix[k-1][l];const v=tot*sh/100;const totL=rev.reduce((a,r)=>a+r[k],0);const ok2=k===2?1:2;const tot2=[0,1,2,3].reduce((a,x)=>a+usd(x,ok2),0);return{q:`How much revenue did the ${th.lines[l]} business generate in ${Y[k]}, in USD million?`,v,d:1,u:'USD m',
+       steps:`Revenu total ${Y[k]} en USD : ${[0,1,2,3].map(x=>`${C(x)} ${f(usd(x,k),1)}`).join(' + ')} = ${f(tot,1)} ; × ${f(sh,1)} % (graphique Business mix, ${Y[k]}) = ${f(v,1)} USD m.`,
+       traps:[[totL*sh/100,'nofx'],[tot*mix[2-k][l]/100,'year'],[tot2*sh/100,'year'],[tot*mix[k-1][(l+1)%5]/100,'row']]}},
+     mixgrowth:()=>{const l=ri(0,4);const t1=[0,1,2,3].reduce((a,x)=>a+usd(x,1),0),t2=[0,1,2,3].reduce((a,x)=>a+usd(x,2),0);const a1=t1*mix[0][l]/100,a2=t2*mix[1][l]/100;const v=100*(a2/a1-1);return{q:`By what percentage did revenue from ${th.lines[l]} (in USD) change between ${Y[1]} and ${Y[2]}?`,v,d:1,u:'%',sign:true,
+       steps:`${Y[1]} : ${f(t1,1)} × ${f(mix[0][l],1)} % = ${f(a1,1)} ; ${Y[2]} : ${f(t2,1)} × ${f(mix[1][l],1)} % = ${f(a2,1)}. Variation = ${f(v,1)} %. Piège : la variation de la part (${f(mix[1][l]-mix[0][l],1)} points) ne dit rien seule, le total a aussi bougé.`,
+       traps:[[mix[1][l]-mix[0][l],'pp'],[100*(mix[1][l]/mix[0][l]-1),'comp'],[100*(a2-a1)/a2,'base'],[100*(t2/t1-1),'comp']]}},
+    };
+    let keys=Object.keys(T);
+    if(only&&only.length){const map={fx:['conv','usdgrowth','perhead','profit','target','oneoff'],nofx:['share','usdgrowth','hcdiff','perhead','mix','bonus'],row:['growth','share','cagr','inv'],year:['conv','market','growth','profit','mix','target'],tab:['growth','relcost','perhead','target'],unit:['perhead','market','conv'],base:['growth','relcost','share'],pp:['pp','relcost','mixgrowth'],inv:['inv'],cagr:['cagr'],comp:['profit','hcdiff','pp','netprofit','bonus','oneoff','mixgrowth'],nofx2:[],calc:keys,time:keys};
+      const s=new Set();only.forEach(t=>(map[t]||keys).forEach(k=>s.add(k)));keys=[...s]}
+    const chosen=shuffle(keys).concat(shuffle(keys)).slice(0,perCase);
+    chosen.forEach(key=>{const t=T[key]();
+      const fmtv=x=>(t.sign&&x>0?'+':'')+f(x,t.d)+(t.u==='%'?'%':t.u==='pp'?' pp':' '+t.u);
+      const rd=x=>Math.round(x*10**t.d)/10**t.d;
+      const opts=[{v:rd(t.v),ok:true,ty:null}];
+      const far=x=>opts.every(o=>Math.abs(o.v-x)>Math.max(Math.abs(o.v)*.015,1.5/10**t.d))&&isFinite(x);
+      shuffle(t.traps).forEach(([x,ty])=>{x=rd(x);if(opts.length<5&&far(x))opts.push({v:x,ok:false,ty})});
+      let g=0;while(opts.length<5&&g++<200){const st=Math.max(Math.abs(t.v)*(.04+rnd()*.12),t.u==='%'||t.u==='pp'?ri(8,60)/10:ri(3,25));const x=rd(t.v+(rnd()<.5?-1:1)*st);if(far(x))opts.push({v:x,ok:false,ty:'calc'})}
+      const o=shuffle(opts).map(z=>({...z,label:fmtv(z.v)}));
+      items.push({c:ci,key,q:t.q,opts:o,a:o.findIndex(z=>z.ok),steps:t.steps});
+    });
+  }
+  return{cases,items};
 }
 
 // ---------- Inductive
@@ -278,7 +431,8 @@ const hist=()=>{try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){r
 const saveHist=(m,txt)=>{try{const h=hist();const d=new Date();h.unshift({m,txt,d:`${d.getDate()}/${d.getMonth()+1} ${d.getHours()}h${String(d.getMinutes()).padStart(2,'0')}`});localStorage.setItem(HK,JSON.stringify(h.slice(0,30)))}catch(e){}};
 // ---------- modules
 const MOD={
- aonnum:{t:'Numérique Aon (True / False / Cannot say)',d:'36 affirmations sur 3 feuilles de données, 12 min.',run:()=>numStart()},
+ aonmcq:{t:'Numérique Aon · choix multiple (format Morgan Stanley)',d:'Études de cas à 6 documents (tableaux, graphiques, mail), 5 réponses, chrono par question, correction des pièges et suivi de tes erreurs.',run:()=>mcqIntro()},
+ aonnum:{t:'Numérique Aon, ancien format (True / False / Cannot say)',d:'36 affirmations, une seule feuille de données à la fois, 12 min. Pour le format Morgan Stanley à 6 documents, prends le module « choix multiple ».',run:()=>numStart()},
  aonind:{t:'Inductif Aon (suites de figures)',d:'20 suites, 5 min.',run:()=>indStart()},
  sjt:{t:'Jugement situationnel',d:'8 situations de desk, choisir la meilleure et la pire réponse.',run:()=>sjtStart()},
  shl:{t:'Numérique type SHL (5 choix)',d:'18 questions sur tableaux et graphiques, 18 min, calculatrice autorisée.',run:()=>shlStart()},
@@ -288,7 +442,7 @@ const MOD={
  video:{t:'Entretien vidéo différé (HireVue)',d:'Questions à l’écran, 30 s de préparation, 2 min de réponse à voix haute.',run:b=>vidStart(b)},
 };
 const BANKS=[
- {n:'Morgan Stanley',st:'',tests:['aonnum','aonind','sjt'],src:'Invitations Morgan Stanley 2027 (stages off-cycle) : numerical, inductive et situational judgement, fournis par Aon.',vid:null},
+ {n:'Morgan Stanley',st:'',tests:['aonmcq','aonind','sjt'],src:'Invitations Morgan Stanley 2027 (stages off-cycle) : numerical, inductive et situational judgement, fournis par Aon.',vid:null},
  {n:'Goldman Sachs',st:'',tests:['video','math'],src:'La page « Prepare » de Goldman Sachs ne liste pas de test d’aptitude pour les stages : l’étape en ligne est une HireVue (environ 3 questions, 30 s de préparation, 2 à 3 min de réponse, d’après les retours de candidats). Calcul mental ajouté pour les entretiens S&T.',vid:'gs',url:'https://www.roadtooffer.com/blog/goldman-sachs-hirevue'},
  {n:'J.P. Morgan',st:'',tests:['video','shl','math'],src:'Retours de candidats : jeux Pymetrics (pas simulables fidèlement ici), HireVue de 5 à 7 questions, puis parfois un test numérique de type SHL pour les métiers de marché.',vid:'jpm',url:'https://www.careertestprep.com/blog/jp-morgan-online-assessment-guide'},
  {n:'BNP Paribas',st:'',tests:['shl','verbal','sw','sjt'],src:'Selon les guides candidats : numérique, verbal, logique, Switch Challenge et jugement situationnel, selon le poste.',vid:null,url:'https://www.graduatesfirst.com/?p=1303'},
@@ -297,6 +451,7 @@ const BANKS=[
 ];
 function home(){clearInterval(tick);S={};const h=hist();
  app.innerHTML=`<h1>Tests des banques</h1>
+<div class="card" style="border:3px solid var(--pink);margin:12px 0 20px"><h2>Morgan Stanley : numérique Aon à 6 documents</h2><p>Études de cas avec 3 tableaux, 2 graphiques et un mail à croiser, 5 réponses, chrono par question.</p><button class="go" data-run="aonmcq">Commencer le numérique Aon</button></div>
 <p>Tous les tests en ligne des banques au même endroit. Chaque banque a ses tests à elle, et chaque essai génère des questions nouvelles, avec un chrono et une correction détaillée.</p>
 <div class="grid3">${BANKS.map((b,i)=>`<div class="card"><h3>${esc(b.n)}</h3>${b.st?`<p><b>${esc(b.st)}</b></p>`:''}<p class="mut">${esc(b.src)}${b.url?` <a href="${b.url}" target="_blank" rel="noopener">Source</a>`:''}</p>${b.tests.map(k=>`<p><button data-run="${k}" data-b="${i}" style="width:100%;text-align:left">${esc(MOD[k].t)}</button></p>`).join('')}</div>`).join('')}</div>
 <h2>Tous les modules</h2><div class="grid3">${Object.entries(MOD).map(([k,m])=>`<div class="card"><h3>${esc(m.t)}</h3><p class="mut">${esc(m.d)}</p><button class="go" data-run="${k}">Commencer</button></div>`).join('')}</div>
@@ -320,6 +475,75 @@ function numDraw(){const N=S.n;if(N.i>=N.items.length)return numEnd();const it=N
 }
 function numEnd(){const N=S.n;const R=N.items.map((it,k)=>({...it,u:N.ans[k]}));const att=R.filter(x=>x.u).length,ok=R.filter(x=>x.u&&x.u===x.a).length;
  done('aonnum',scoreBox('Numérique Aon',ok,R.length,att)+`<p class="mut">Repère : 20 réponses ou plus avec au moins 85 % de justesse, c'est un bon niveau.</p><div class="rev">${R.map((x,k)=>`<div class="${!x.u?'s':x.u===x.a?'y':'n'}"><b>${k+1}.</b> ${esc(x.t)}<br><span class="mut">Ta réponse : ${x.u?L[x.u]:'non traitée'} · Bonne réponse : <b>${L[x.a]}</b> · ${esc(x.w)}</span></div>`).join('')}</div>`,`${ok}/${R.length} (${att} traitées)`)}
+// ---------- Aon numerical, multiple choice (Morgan Stanley style)
+const MK='aon-mcq-stats';
+const mstat=()=>{try{return JSON.parse(localStorage.getItem(MK)||'null')||{n:0,ok:0,sets:0,ty:{},log:[]}}catch(e){return{n:0,ok:0,sets:0,ty:{},log:[]}}};
+const msave=st=>{try{localStorage.setItem(MK,JSON.stringify(st))}catch(e){}};
+const topTraps=(st,k=3)=>Object.entries(st.ty).filter(([t])=>t!=='time').sort((a,b)=>b[1]-a[1]).slice(0,k).map(x=>x[0]);
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&t.id==='pz')document.body.classList.toggle('pzd',!!S.paused)});
+function mtab(tb){if(tb.type==='chart')return sheetHTML(tb);
+ if(tb.type==='text')return `<h3>${esc(tb.title)}</h3><div class="mail">${tb.lines.map((l,k)=>k<3?`<div class="mut">${esc(l)}</div>`:l?`<p>${esc(l)}</p>`:'').join('')}</div>`;
+ if(tb.type==='hbar'){const W=640,lw=150,bh=13,gap=10,n=tb.cats.length,H=n*(2*bh+gap)+40,mx=Math.max(...tb.series.flatMap(s=>s.v))*1.15;const col=['#2f7f9b','#ff2e7e'];let o='';
+  tb.cats.forEach((c,i)=>{const y=10+i*(2*bh+gap);o+=`<text x="${lw-8}" y="${y+bh+4}" text-anchor="end">${esc(c)}</text>`;tb.series.forEach((s,si)=>{const w=(W-lw-60)*s.v[i]/mx;o+=`<rect x="${lw}" y="${y+si*bh}" width="${w}" height="${bh-2}" fill="${col[si]}"/><text x="${lw+w+5}" y="${y+si*bh+10}">${fmt(s.v[i],1)}%</text>`})});
+  o+=tb.series.map((s,si)=>`<rect x="${lw+si*90}" y="${H-18}" width="12" height="12" fill="${col[si]}"/><text x="${lw+si*90+18}" y="${H-8}">${esc(s.name)}</text>`).join('');
+  return `<h3>${esc(tb.title)}</h3><svg class="chart" viewBox="0 0 ${W} ${H}">${o}</svg>`}
+ return `<h3>${esc(tb.title)}</h3><div style="overflow-x:auto"><table><thead><tr><th></th>${tb.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${tb.rows.map((r,i)=>`<tr><td>${esc(r)}</td>${tb.data[i].map(v=>`<td>${fmt(v,tb.rdec?tb.rdec[i]:tb.dec)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function mcqIntro(){clearInterval(tick);const st=mstat();const tt=topTraps(st);
+ app.innerHTML=`${bar('Numérique Aon · choix multiple',false)}
+ <div class="card"><p><b>Format reproduit</b> : chaque étude de cas a <b>6 documents</b> à consulter : 3 tableaux (revenus en devises locales, taux de change, coûts et effectifs), 2 graphiques (marché, répartition par métier) et un mail du directeur financier avec des infos cachées dans le texte (taux d’impôt, charge exceptionnelle, objectifs). Il faut souvent croiser 2 ou 3 documents. Questions en anglais, <b>5 réponses</b> dont 4 pièges calculés (mauvaise année, conversion à l’envers, % au lieu de points…). Un chrono par question : quand il tombe à zéro, la question est perdue et on passe à la suivante. Garde une calculatrice et un brouillon à côté, comme le jour J.</p>
+ <p class="mut">Ton point faible relevé par Aon est la <b>précision</b>, pas la vitesse : vise 100 % de justesse d’abord, puis réduis le temps.</p></div>
+ <div class="grid3">
+  <div class="card"><h3>Test complet</h3><p class="mut">3 études de cas, 18 questions, 75 s par question. Correction détaillée à la fin.</p><button class="go" data-m="test">Commencer</button></div>
+  <div class="card"><h3>Mode difficile</h3><p class="mut">4 études de cas, 24 questions, 55 s par question.</p><button class="go" data-m="hard">Commencer</button></div>
+  <div class="card"><h3>Apprentissage</h3><p class="mut">12 questions, 120 s chacune, correction juste après chaque réponse pour comprendre le piège.</p><button class="go" data-m="learn">Commencer</button></div>
+  <div class="card"><h3>Drill sur mes pièges</h3><p class="mut">${tt.length?`12 questions ciblées sur : ${tt.map(t=>esc(TRAPS[t].n)).join(', ')}. Correction immédiate.`:'Disponible après un premier test : il cible tes erreurs les plus fréquentes.'}</p><button class="go" data-m="drill" ${tt.length?'':'disabled'}>Commencer</button></div>
+ </div>
+ ${mstatHTML(st)}
+ ${st.n?`<p><button id="rz">Remettre les statistiques à zéro</button></p>`:''}`;
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mcqStart(b.dataset.m));
+ const rz=document.getElementById('rz');if(rz)rz.onclick=()=>{msave({n:0,ok:0,sets:0,ty:{},log:[]});mcqIntro()};
+}
+function mstatHTML(st){if(!st.n)return '';const tot=Object.values(st.ty).reduce((a,b)=>a+b,0)||1;
+ return `<h2>Tes pièges les plus fréquents</h2><p class="mut">${st.sets} série(s), ${st.n} questions, ${Math.round(100*st.ok/st.n)} % de bonnes réponses au total.${st.log.length?' Dernières séries : '+st.log.slice(0,6).map(l=>esc(l)).join(' · '):''}</p>
+ <div class="rev">${Object.entries(st.ty).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`<div class="n"><b>${esc(TRAPS[t].n)}</b> · ${c} fois (${Math.round(100*c/tot)} % de tes erreurs)<br><span class="mut">${esc(TRAPS[t].tip)}</span></div>`).join('')}</div>`}
+function mcqStart(mode){const cfg={test:[3,6,75,0],hard:[4,6,55,0],learn:[2,6,120,1],drill:[2,6,90,1]}[mode];
+ const g=genAonMCQ(seed(),cfg[0],cfg[1],mode==='drill'?topTraps(mstat()):null);
+ S.q={...g,mode,per:cfg[2],learn:!!cfg[3],i:0,ans:[],tm:[],tab:0,sel:null};mcqDraw()}
+function mcqDraw(){document.body.classList.remove('pzd');const Q=S.q;if(Q.i>=Q.items.length)return mcqEnd();const it=Q.items[Q.i];const cs=Q.cases[it.c];
+ if(Q.lastC!==it.c){Q.tab=0;Q.lastC=it.c}Q.sel=null;
+ startTimer(Q.per,()=>{Q.ans[Q.i]=null;Q.tm[Q.i]=Q.per;mcqNext()});
+ app.innerHTML=`${bar('Numérique Aon')}${prog(Q.i,Q.items.length)}
+ <div class="num"><div class="card mdata"><p class="mut">Étude de cas ${it.c+1} sur ${Q.cases.length} · ${cs.tabs.length} documents</p><div class="tabs">${cs.tabs.map((t,k)=>`<button data-t="${k}" class="${k===Q.tab?'sel':''}">${k+1}. ${esc(t.name)}</button>`).join('')}</div><div id="tv">${mtab(cs.tabs[Q.tab])}</div><p class="pzm">Pause : données masquées.</p></div>
+ <div class="card mdata"><p class="mut">Question ${Q.i+1} sur ${Q.items.length}</p><p class="stmt">${esc(it.q)}</p>
+ <div class="ans col">${it.opts.map((o,k)=>`<button data-o="${k}">${String.fromCharCode(65+k)}. ${esc(o.label)}</button>`).join('')}</div>
+ <p style="margin-top:12px"><button class="go" id="cf" disabled>Valider</button></p><div id="fb"></div></div></div>`;
+ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{Q.tab=+b.dataset.t;app.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('sel',x===b));document.getElementById('tv').innerHTML=mtab(cs.tabs[Q.tab])});
+ app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(Q.locked)return;Q.sel=+b.dataset.o;app.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('sel',x===b));document.getElementById('cf').disabled=false});
+ Q.locked=false;
+ document.getElementById('cf').onclick=()=>{if(Q.locked){mcqNext();return}if(Q.sel==null)return;Q.ans[Q.i]=Q.sel;Q.tm[Q.i]=Q.per-S.left;
+  if(!Q.learn)return mcqNext();
+  clearInterval(tick);Q.locked=true;const ok=Q.sel===it.a,o=it.opts[Q.sel];
+  app.querySelectorAll('[data-o]').forEach((x,k)=>{x.style.borderColor=k===it.a?'var(--ok)':k===Q.sel?'var(--ko)':'';x.style.borderWidth=k===it.a||k===Q.sel?'3px':''});
+  document.getElementById('fb').innerHTML=`<div class="rev"><div class="${ok?'y':'n'}"><b>${ok?'Juste':'Faux'}</b>${ok?'':` · piège : ${esc(TRAPS[o.ty].n)}`}<br>${esc(it.steps)}${ok?'':`<br><span class="mut">${esc(TRAPS[o.ty].tip)}</span>`}</div></div>`;
+  const cf=document.getElementById('cf');cf.textContent='Question suivante';};
+}
+function mcqNext(){S.q.i++;mcqDraw()}
+function mcqEnd(){clearInterval(tick);document.body.classList.remove('pzd');const Q=S.q;
+ const R=Q.items.map((it,k)=>{const u=Q.ans[k];const ty=u==null?'time':it.opts[u].ok?null:it.opts[u].ty;return{...it,u,ty,t:Q.tm[k]}});
+ const ok=R.filter(x=>x.u!=null&&x.u===x.a).length,att=R.filter(x=>x.u!=null).length;
+ const st=mstat();st.n+=R.length;st.ok+=ok;st.sets++;const here={};R.forEach(x=>{if(x.ty){st.ty[x.ty]=(st.ty[x.ty]||0)+1;here[x.ty]=(here[x.ty]||0)+1}});
+ st.log.unshift(`${ok}/${R.length}`);st.log=st.log.slice(0,20);msave(st);
+ const avg=Math.round(R.reduce((a,x)=>a+(x.t||0),0)/R.length);
+ const html=scoreBox('Numérique Aon · choix multiple',ok,R.length,att)+`<p class="mut">Temps moyen par question : ${avg} s. Repère : vise au moins 80 % de bonnes réponses ; chez Aon une réponse fausse coûte plus cher qu’une question manquée en temps.</p>
+ ${Object.keys(here).length?`<h2>Tes erreurs dans cette série</h2><div class="rev">${Object.entries(here).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`<div class="n"><b>${esc(TRAPS[t].n)}</b> · ${c}<br><span class="mut">${esc(TRAPS[t].tip)}</span></div>`).join('')}</div>`:'<p><b>Aucune erreur, bravo.</b> Passe au mode difficile.</p>'}
+ <h2>Correction détaillée</h2><div class="rev">${R.map((x,k)=>`<div class="${x.u==null?'s':x.u===x.a?'y':'n'}"><b>${k+1}.</b> ${esc(x.q)} <span class="mut">(cas ${x.c+1}, ${x.t!=null?x.t+' s':''})</span><br>
+ Ta réponse : <b>${x.u==null?'aucune (temps écoulé)':esc(x.opts[x.u].label)}</b> · Bonne réponse : <b>${esc(x.opts[x.a].label)}</b><br>
+ <span>${esc(x.steps)}</span>${x.ty&&x.ty!=='time'?`<br><span class="mut">Piège dans lequel tu es tombé : <b>${esc(TRAPS[x.ty].n)}</b>. ${esc(TRAPS[x.ty].tip)}</span>`:''}</div>`).join('')}</div>
+ <h2>Données des études de cas</h2>${Q.cases.map((c,ci)=>`<details><summary>Étude de cas ${ci+1} : ${esc(c.theme)}</summary><div class="card">${c.tabs.map(mtab).join('<br>')}</div></details>`).join('')}
+ ${mstatHTML(st)}`;
+ done('aonmcq',html,`${ok}/${R.length} (${att} traitées)`);
+ const re=document.getElementById('re');re.onclick=()=>mcqStart(Q.mode);
+}
 // ---------- Aon inductive
 function indStart(){S.i={items:genInductive(seed(),20),i:0,ans:[]};startTimer(300,indEnd);indDraw()}
 function indDraw(){const I=S.i;if(I.i>=I.items.length)return indEnd();const q=I.items[I.i];
